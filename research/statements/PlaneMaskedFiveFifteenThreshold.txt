@@ -1,0 +1,37 @@
+let raw : Nat → Nat := fun t =>
+    let reps : List (Nat × Nat) := [(7,904), (13,2848), (19,708), (21,2720), (25,2656), (37,2440), (41,2370), (133,808)]
+    let pair := reps[t / 78]?.getD (0,0)
+    let m := ([1,3,9] : List Nat)[t / 26 % 3]?.getD 0
+    let h := t / 2 % 13
+    let dual := t % 2 == 1
+    (List.range 13).foldl (fun r i =>
+      let j := (m * i + h) % 13
+      let j := if dual then (13 - j) % 13 else j
+      let ab := if dual then pair.swap else pair
+      r ||| (((ab.1 >>> j) % 2) <<< i) ||| (((ab.2 >>> j) % 2) <<< (13+i))) 0
+
+let flag : Nat → Nat := fun t =>
+    let line := t / 4
+    let d := ([0,1,3,9] : List Nat)[t % 4]?.getD 0
+    (1 <<< (13 + line)) ||| (1 <<< ((line + d) % 13))
+
+let signature : Nat → Nat := fun r =>
+    let gates : List (Bool × Nat × Nat) := [(false,0,1), (false,3,9), (true,15,27), (true,17,26), (true,13,26), (true,13,27), (false,2,6), (true,1,24), (true,15,32), (true,25,32), (true,0,17), (true,0,23), (true,0,25), (false,17,19), (false,20,24), (false,39,40), (true,7,41)]
+    (gates.foldl (fun (s : Nat × Nat) (g : Bool × Nat × Nat) =>
+      let a := s.2.testBit g.2.1
+      let b := s.2.testBit g.2.2
+      let bit := if g.1 then a && b else a || b
+      (s.1+1, if bit then s.2 ||| (1 <<< s.1) else s.2)) (26,r)).2
+
+let pin := fun (a : Nat) => (a.testBit 5 && a.testBit 32) || a.testBit 15
+let other := fun (a : Nat) => a.testBit 0 || a.testBit 11
+let base := fun (a b p : Nat) =>
+  ((p &&& (a ||| b)) == p) && (!p.testBit 32 || (a.testBit 32 && b.testBit 32)) &&
+  ((a.testBit 3 == b.testBit 3) || (a.testBit 15 == b.testBit 15))
+let blocked := fun (a b p : Nat) (x y : Bool) => base a b p && ((pin a == pin b) || (x == y))
+let works := fun (k : Nat) (mate : Fin 624 → Bool) =>
+    ∃ color : Fin 624 → Fin k, ∀ a b : Fin 624, (∃ t : Fin 52,
+      blocked (signature (raw a.val)) (signature (raw b.val)) (signature (flag t.val))
+        (mate a) (mate b) = true) → color a ≠ color b
+(∀ k mate, works k mate → 128 ≤ k) ∧
+  ∀ k, 128 ≤ k → works k (fun t => other (signature (raw t.val)))

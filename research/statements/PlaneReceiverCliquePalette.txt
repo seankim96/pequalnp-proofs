@@ -1,0 +1,5 @@
+∀ (n : Bool → Bool → Nat) (k : Nat),
+    (∃ color : (d s : Bool) → Fin (n d s) → Fin k,
+      (∀ d s, Function.Injective (color d s)) ∧
+      ∀ s t x y, color false s x ≠ color true t y) ↔
+    max (n false false) (n false true) + max (n true false) (n true true) ≤ k
