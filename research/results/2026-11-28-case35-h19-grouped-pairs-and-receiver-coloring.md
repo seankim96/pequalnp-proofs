@@ -41,3 +41,18 @@ For example, fourth OR(1,45) and fifth OR(16,18) give a 102-clique and a 102-col
 python research/order3_case35_residual_receiver_colors.py verify research/results/case35-h19-3-12-colors-51.json.gz
 python research/order3_case35_receiver_color_search.py research/results/case35-h19-3-12-colors-51.json.gz --replay-proofs research/results
 ```
+
+## OR(1,12) excluded in the same sixth-AND question
+
+Change only the third ordinary gate to OR(1,12). Start from the 974-product, 318-maximal frontier above. The first pass returned 194 checked witnesses, of which 106 required at least 20 ORs and 88 required at least 21. This left two dependent products and one maximal representative. The 12-second-per-objective weighted search yielded a further floor-20 certificate. Both product sets were empty after replay. Enumeration of the 3,676,116 independent and 342,100 dependent pairs confirmed the closure.
+
+The resulting count was 42 resolved raw pairs and 1,250 covered third columns. OR(11,12) was smallest among the 36 open raw pairs, with 693 independent and 181 dependent products. Their union had 818 products including 295 maximal representatives. Its uncompressed digest is `6b5a38492be22bd3e93dc3b57bbc897cd5d332cff1911237c30d97af60662058`. Direct enumeration of 3,703,281 independent and 344,122 dependent pairs produced the same bytes.
+
+The four checked LRAT refutations and the 24 UNKNOWN graph-coloring queries are enumerated in `case35-h19-3-12-color-queries-51.csv`. To regenerate the four proofs from the pinned CaDiCaL executable, run the color search with the original color ledger, `--regenerate-proofs research/results --solver "$CADICAL" --seconds 25`. The graph-color bounds concern arbitrary receiver input columns; each branch exclusion above uses the additional OR-budget witnesses.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python research/order3_case35_h19_third_pair_census_51.py --through 1 --write-to /tmp
+OPENBLAS_NUM_THREADS=1 python research/order3_case35_rank_checkpoint.py --output /tmp/rebuilt-ranks.json.gz
+```
+
+The separate direct search fixing OR(1,12) and permitting at least 19 guard reads (same common arguments, 75 seconds) also ended UNKNOWN at timeout, 56 encoded rows and no decoded candidates.

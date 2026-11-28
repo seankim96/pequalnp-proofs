@@ -1,6 +1,7 @@
 """Try a narrower color alphabet for the ambiguous raw OR(3,12) layouts."""
 import argparse
 from collections import Counter
+import csv
 from concurrent.futures import ProcessPoolExecutor
 import gzip
 import json
@@ -141,9 +142,16 @@ def job(args):
     return key, cap, status, None if groups is None else list(map(hex, groups))
 
 
-def replay_bounds(source, directory):
+def replay_bounds(source, directory, solver=None, seconds=25):
     data = json.loads(gzip.decompress(source.read_bytes()))
     start = starting_graph(True)
+    manifest = directory / "case35-h19-3-12-color-queries-51.csv"
+    with manifest.open() as stream:
+        threshold_queries = {
+            ",".join(r[k] for k in ("fourth_left", "fourth_right", "fifth_left", "fifth_right")):
+                (int(r["color_limit"]), r["status"]) for r in csv.DictReader(stream)
+        }
+    expected = {key for key, (_, status) in threshold_queries.items() if status == "UNSAT"}
     bounds = Counter()
     checked = []
     for key, (cl, colors) in data.items():
@@ -153,15 +161,19 @@ def replay_bounds(source, directory):
         lower, upper = check(graph, clique, [int(v, 16) for v in colors])
         lo, hi = (lower - 1).bit_length(), (upper - 1).bit_length()
         proof = directory / ("case35-h19-color-" + key.replace(",", "-") + "-51.lrat.gz")
-        if proof.exists():
+        if key in expected:
             if hi != lo + 1:
                 raise ValueError("unexpected proof for a determined width")
-            status, _ = solve(graph, clique, 1 << lo, None, 0, proof, replay=True)
+            if threshold_queries[key][0] != 1 << lo:
+                raise ValueError("color limit differs from recorded threshold")
+            status, _ = solve(graph, clique, 1 << lo, solver, seconds, proof, replay=solver is None)
             if status != "CHECKED_UNSAT":
                 raise ValueError("the width proof did not replay")
             lo = hi
             checked.append(key)
         bounds[lo, hi] += 1
+    if set(checked) != expected:
+        raise ValueError("missing layout for a recorded color refutation")
     print("replayed color refutations", checked)
     print("minimum bit counts", sorted(bounds.items()))
 
@@ -171,11 +183,17 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path, nargs="?")
     parser.add_argument("--replay-proofs", type=Path, help="Verify stored width refutations and exit")
+    parser.add_argument("--regenerate-proofs", type=Path, help="Regenerate the recorded refutations with --solver")
     parser.add_argument("--solver")
     parser.add_argument("--seconds", type=int, default=5)
     args = parser.parse_args()
     if args.replay_proofs:
         replay_bounds(args.source, args.replay_proofs)
+        raise SystemExit(0)
+    if args.regenerate_proofs:
+        if not args.solver:
+            parser.error("--regenerate-proofs requires --solver")
+        replay_bounds(args.source, args.regenerate_proofs, args.solver, args.seconds)
         raise SystemExit(0)
     if args.output is None or args.solver is None:
         parser.error("search requires an output and --solver")
