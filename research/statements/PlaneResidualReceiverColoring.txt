@@ -1,0 +1,25 @@
+∀ {R : Type} {k m : Nat} (edge : R → R → Prop)
+    (fixed : Fin k → Bool → R → Bool),
+    let listed := fun {n : Nat} (ports : Fin n → Bool → R → Bool) (x y : R → Bool) =>
+      ∃ i, ports i false = x ∧ ports i true = y
+    let sees := fun {n : Nat} (ports : Fin n → Bool → R → Bool) (s : Fin n → Bool) (a b : R) =>
+      ∃ i, ports i (s i) a ≠ ports i (s i) b
+    let separates := fun (free : Fin m → Bool → R → Bool) =>
+      ∀ s t a b, edge a b → sees fixed s a b ∨ sees free t a b
+    let residual := fun a b => edge a b ∧
+      ∀ i, fixed i false a = fixed i false b ∨ fixed i true a = fixed i true b
+    let generated := fun (source guard : (R → Bool) → Prop)
+        (rec : (R → Bool) → (R → Bool) → Prop) (out : R → Bool) =>
+      ∀ (P : (R → Bool) → Prop),
+        (∀ x, source x → P x) →
+        (∀ x y, P x → P y → P (fun r => x r || y r)) →
+        (∀ x g, P x → guard g → P (fun r => x r && g r)) →
+        (∀ x y, P x → P y → rec x y → P (fun r => x r && y r)) → P out
+    (∀ (free : Fin m → Bool → R → Bool) (source guard : (R → Bool) → Prop) (out : R → Bool),
+      generated source guard (fun x y => listed fixed x y ∨ listed free x y) out →
+      (∀ a b, edge a b → ∃ p, out p = true ∧ out a = false ∧ out b = false ∧
+        (∀ x, source x → x p = true → x a = true ∨ x b = true) ∧
+        (∀ g, guard g → g p = true → g a = true ∧ g b = true)) →
+      separates free) ∧
+    ((∃ free, separates free) ↔
+      ∃ color : R → Fin m → Bool, ∀ a b, residual a b → color a ≠ color b)
