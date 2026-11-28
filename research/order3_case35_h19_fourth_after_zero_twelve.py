@@ -13,7 +13,7 @@ from order3_case35_h19_masked_point_pairs import dominates, guard_unions, prefix
 ROOT = Path(__file__).parent / "results"
 
 
-def census():
+def census(supplied=None):
     data = gzip.decompress((ROOT / "case35-h19-0-12-sixth-frontier-49.json.gz").read_bytes())
     if sha256(data).hexdigest() != "6668540e7e91efd1487272103df0f705589ed31210fa53469ecae45b34548000":
         raise ValueError("unexpected parent frontier")
@@ -57,6 +57,12 @@ def census():
         raise ValueError("enumeration differs from parent counts")
     if set.union(*left.values()) != ind or set.union(*right.values()) != dep:
         raise ValueError("enumeration differs from parent product sets")
+
+    if supplied is not None:
+        kept = {p for p in ind | dep if not supplied(p)}
+        for y in choices:
+            left[y].intersection_update(kept)
+            right[y].intersection_update(kept)
 
     # A replacement OR must fit the same ordinary slot without requiring a new
     # physical guard read. Both operands of these witnesses are already wires.

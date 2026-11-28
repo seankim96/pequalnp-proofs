@@ -26,3 +26,47 @@ python research/order3_case35_h19_fourth_after_zero_twelve.py --csv /tmp/fourth.
 A separate direct search used the pinned Lean 4.36.0 CaDiCaL, the parent report's common arguments, third OR(0,12) and 60 seconds. It permitted at least 19 guard reads without the fixed ordinary split. Actual verdict: UNKNOWN at timeout, 56 encoded rows, zero decoded candidates. This outcome imposes no exclusion.
 
 The public snapshot at 2026-11-28 12:28:31 UTC listed the unrestricted question as a conjecture. The desk issued no lease for this unit. PRs 7762 and 8170 were previously accepted and merged; there was no open PR on the account. Upstream at 34de3461120be7b40ae6d0934fd9ce4697ae02b0 retains the three existing reductions for L-meta-2625.
+
+## Integer-certificate closure for OR(0,12)
+
+All 448 maximal representatives yielded certificates. Discovery used four workers, greedy negative-row and guard-off cliques, and an exact maximum independent set of positive flags per selected negative row, with memoized branching and no per-packing timeout. Each result was independently replayed with the pre-existing integer witness checker. The required OR count was at least 20 in 47 certificates and at least 21 in 401 certificates. Both values exceed the 19 available ORs. Signed dominance supplies all 1,048 original products from these pools. Replaying the fourth-OR census leaves zero independent or dependent products across all 2,712 fourth columns. This excludes a sixth ordinary AND in the stated configuration.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python research/order3_case35_h19_zero_twelve_certificates.py verify research/results/case35-h19-0-12-integer-50.jsonl.gz
+OPENBLAS_NUM_THREADS=1 python research/order3_case35_h19_raw_frontier_index.py --write-next-to /tmp
+```
+
+The baseline archive expands to the 42 raw pair frontiers marked open in the run-48 CSV. The expanded bytes of each row are checked against that row's pre-existing SHA-256. The second command replays 1,031 certificates added after that census and the 448 current certificates before updating all 78 pair statuses.
+
+## Monotone port pruning in Lean
+
+For a monotone circuit computing a positive DNF, input ports may independently erase true inputs while preserving every port belonging to any satisfied term. The circuit still computes the original DNF for every assignment. For an accepted input, pick a satisfied term and evaluate the original circuit at exactly that term. Its port values are bounded by the pruned values. Conversely the pruned values are bounded by the original input on every port. These two applications of monotonicity prove the equivalence.
+
+For the incidence DNF, a selected occurrence of point 7 can use the available wire computing point 7 AND the disjunction of its incident lines. On any satisfied term containing point 7 its incident line is true. Other ports may continue to use the original point. This argument applies on all inputs. A gate-cost claim requires the guarded wire to be available, as it is in the fixed prefix.
+
+The pinned Lean 4.36.0 project checker returned `ACCEPTED (check)`, with 1,715 kernel-rechecked constants and an empty axiom list. The theorem source SHA-256 is `4fccb2423c4fe3dd420cd3bd330586ff05cc498a58eb31c409bdc93ec3dd8763`. All 87 definition digests matched the committed upstream sources. A separate import typechecked the exact signature and reported no axiom dependencies. The one-file fork head is `45dd2bb7ec0b7fc8ce04f606708336471c33582f`, based on upstream `34de3461120be7b40ae6d0934fd9ce4697ae02b0`. The desk issued no lease and the proof is available for comparison on the fork. It establishes the pruning rule. The unrestricted 63-gate question was still a conjecture at the 12:42:58 UTC project snapshot.
+
+```sh
+node tools/check-lean.mjs lean/PEqualNP/Research/PlaneIncidencePortPruning.lean research/statements/PlaneIncidencePortPruning.txt check
+```
+
+## Next raw pair
+
+The cumulative census resolves 39 of 78 raw point pairs. Earlier-wire donors and resolved raw pairs account for 1,247 of the 2,585 third-OR columns. The smallest remaining raw pair is OR(8,12), with 897 independent and 226 dependent products. Their union contains 1,058 products and has 418 maximal representatives. Full enumeration (3,703,281 independent pairs and 344,150 dependent pairs) agreed byte-for-byte with refiltering the archived row. The uncompressed frontier SHA-256 is `8aa52d6f5b927cea849a57934f043a4dd8dcaed3b98dbfdfcb80b275a4871264`.
+
+A separate direct CaDiCaL run fixing OR(8,12) allowed at least 19 guard reads and used 45 seconds. Actual verdict was UNKNOWN at timeout, with 56 encoded rows and zero decoded candidates. Neither direct run supplies a lower bound.
+
+Reproduce either direct run from the fork checkout, substituting the third OR and wall-clock limit for the final two arguments as indicated above. CADICAL is the executable included in the pinned leanprover/lean4:v4.36.0 distribution.
+
+```sh
+python research/order3_prefix_search.py --solver "$CADICAL" --case 35 \
+  --third AND 15 27 --fourth AND 17 26 --fifth AND 13 26 --sixth AND 13 27 \
+  --seventh OR 2 6 --eighth AND 1 24 --ninth AND 15 32 --tenth AND 25 32 \
+  --all-positives --negative-seed 1 --negative-seed 2 --operator-bounds \
+  --shared-guard-budget --min-guard-reads 19 --eleventh AND 0 17 --wire-credit \
+  --twelfth AND 0 23 --adaptive-charge --thirteenth AND 0 25 --trace-budget \
+  --preloaded-trace --guard-read-ceiling --or-trace-density --fourteenth OR 17 19 \
+  --fifteenth OR 20 24 --after-fifteen OR 39 40 --after-fifteen AND 7 41 \
+  --star-probes --after-fifteen AND 3 15 --after-fifteen OR 12 42 \
+  --after-fifteen OR 8 12 --seconds 45
+```
