@@ -38,3 +38,28 @@ The next smallest raw branch is OR(8,9). Its 835 independent and 255 dependent p
 `PlaneReceiverColorPrecedence` proves that a coloring of the original residual graph exists exactly when its folded graph has a nonempty color selection on each row, disjoint selections across edges, its initial clique pinned in order, and every smaller free color appearing before a larger selected one. The proof minimizes a coloring lexicographically and exchanges two unused colors at their first occurrence. A model selecting several colors per row yields a coloring of the original graph through the fold map.
 
 Pinned Lean 4.36.0, upstream `54470f8e801d2a428046c8b82876cb58543795ac`, checker mode `check` against `research/statements/PlaneReceiverColorPrecedence.txt`: ACCEPTED, 1,716 project constants rechecked. All 87 definitions hashes and the one proof-module hash matched source. The checked claim is the color-encoding lemma. The assignment's existence proposition remains open.
+
+## Exact chromatic number in the pinned Lean kernel
+
+For third OR(3,12), let ordinary gates four and five produce OR(1,45) and OR(15,41); the sixth is their AND. The other fixed receiver is AND(3,15). `PlaneFixedReceiverChromatic` proves the residual graph is k-colorable if and only if 132 ≤ k. It decodes all 624 negative orbit parameters (468 distinct raw assignments), reconstructs the 52 positive flags and evaluates the 17-gate physical prefix. Two negative rows conflict when a positive flag is covered on every starting wire, its active guard is respected by both rows and neither fixed receiver separates the rows under every operand choice.
+
+For the lower bound the module checks 132 negative rows and one positive witness for each of the 8,646 unordered pairs, then injects those rows into any color set. For the upper bound, the module checks a coloring of all 624 parameter values by 132 independent classes. The largest class contains nine distinct assignments. Both directions are kernel proofs. The derived width is eight free Boolean bits for this receiver layout. A coloring supplies no gate implementation of those bits.
+
+The unmodified project checker at upstream `54470f8e801d2a428046c8b82876cb58543795ac`, pinned Lean 4.36.0, mode `check`, returned ACCEPTED for the complete statement in `research/statements/PlaneFixedReceiverChromatic.txt`. It rechecked 2,023 project constants; all 87 definition hashes matched upstream. The proof file SHA-256 is `bedcd1c8d17327b6f4eeb6d33ce497ec23b97b428c573329ca324505ad449701`. Its axiom set is propext, Classical.choice, Quot.sound. The proof branches each add one Lean file to the pinned upstream base:
+
+- [Exact 132-color theorem](https://github.com/open-goat/pequalnp-proofs/compare/54470f8e801d2a428046c8b82876cb58543795ac...seankim96:pequalnp-proofs:research/l-meta-2625-fixed-receiver-chromatic)
+- [Color-precedence theorem](https://github.com/open-goat/pequalnp-proofs/compare/54470f8e801d2a428046c8b82876cb58543795ac...seankim96:pequalnp-proofs:research/l-meta-2625-receiver-color-precedence)
+
+## OR(8,9) excluded and resumption point
+
+The third completed branch starts from the 1,040 products above. Of 236 replayed grouped certificates, 166 have OR floor 20 and 70 have floor 21. Four dependent products remained, three maximal. Three further weighted floor-20 certificates cover them. Re-enumerating 3,681,541 independent and 342,626 dependent OR operand pairs reproduced the empty frontier. A separate 90-second direct synthesis run returned UNKNOWN, 56 encoded rows, zero decoded candidates.
+
+Across the three branches, all 637 new records replayed: 402 prove floor 20 and 235 prove floor 21. The restricted census covers 46/78 raw pairs and 1,254/2,585 third columns. **Resume at OR(9,11)**, with 812 independent and 246 dependent products, union 1,009, and 462 maximal representatives. A fresh enumeration byte-matched the saved frontier, uncompressed SHA-256 `f7ac9f7c46ba716c6679c0352f3dbae73da389997c443dc6091ef0d91384ba48`. The cumulative 3,169-rank checkpoint has uncompressed SHA-256 `9da4d6f7d67b299a6c62ddb7ee190593d7f6de9fe3057d65ea69cfc32e02182d`.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+r=research/results
+python research/order3_case35_h19_extend_census.py "$r/case35-h19-verified-ranks-51.json.gz" 6b0b074360e33f0d83f98fdea5ac3fe51fd33a5f768fcc0db4fab459371d07f7 52 --pair 10 12 --pair 1 9 --pair 8 9 --fresh --write-to /tmp
+```
+
+The 13:56:20 UTC public status still listed L-meta-2625 as a conjecture. All four existing account PRs were merged. PRs #7762 and #8170 carry intake acceptance with no requested changes.
