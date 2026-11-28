@@ -1,0 +1,7 @@
+∀ {V Q : Type} {k : Nat} (edge : V → V → Prop) (rep : V → Q) (sectionRow : Q → V),
+    (∀ q, rep (sectionRow q) = q) →
+    (∀ x y, rep x = rep y → x ≠ y →
+      ∃ c : Fin k → V, (∀ i j, i ≠ j → edge (c i) (c j)) ∧
+        ∀ i, edge (c i) x ∧ edge (c i) y) →
+    ((∃ f : V → Fin (k+1), ∀ x y, edge x y → f x ≠ f y) ↔
+      ∃ g : Q → Fin (k+1), ∀ x y, edge x y → g (rep x) ≠ g (rep y))
