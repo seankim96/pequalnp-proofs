@@ -1,0 +1,7 @@
+∀ {R C : Type} (edge : R → R → Prop) (pin : R → Bool)
+    (allowed : R → Bool → Prop) (color : R → C),
+    let critical := fun a b => edge a b ∧ color a = color b
+    (∃ mate : R → Bool, (∀ a, allowed a (mate a)) ∧
+      ∀ a b, edge a b → color a ≠ color b ∨ (pin a ≠ pin b ∧ mate a ≠ mate b)) ↔
+    ((∀ a b, critical a b → pin a ≠ pin b) ∧
+     ∀ a b, Relation.EqvGen critical a b → allowed a (pin a) ∨ allowed b (!(pin b)))
