@@ -80,3 +80,30 @@ The first pass generated 154 independently replayed integer certificates (75 wit
 ```sh
 OPENBLAS_NUM_THREADS=1 python research/order3_case35_h19_eight_twelve_attachments.py --verify research/results/case35-h19-8-12-attachment-witnesses-50.jsonl.gz
 ```
+
+## Closing the entire OR(8,12) branch
+
+A second pass produced 282 additional checked certificates (86 at OR floor 20, 196 at 21). Up to 24 deterministic reorderings of the negative rows per remaining maximal target provided two more floor-20 witnesses. Four products remained, one independent and three dependent. Their intermediate archive has uncompressed SHA-256 `f9f75fa6e1a0a2cf7101951de3163eeb6674e3ca441b08a62d67b25e38861cf3`.
+
+For those four products, use a binary variable for each negative row. Forbid choosing both ends of any pair lacking a positive witness. The objective weights each chosen row by its exact positive packing size plus a constant. HiGHS had a 12-second limit per objective, one thread per optimization. Seek at least 129 rows with offsets −8, 0 and 4; if needed, use 97–128 rows with offsets −14, −10, −8 and 0. Only candidates accepted by the separate integer checker enter the final ledger. An infeasible 129-row packing or a timed-out optimization by itself excludes no circuit.
+
+Two ordinary witnesses on 135 and 133 rows gave floor 20. The other two used 123 and 128 rows. Their compatibility certificates include 1,019 and 1,021 fixed-port pairs, respectively, plus 16 and 17 higher-order fixed-port sets. These rule out five exceptional ports by exhausting receiver partitions. Both separately checked floors are 20. Taken together the 442 certificates (167 at floor 20 and 275 at floor 21) cover all 1,058 products. Fresh enumeration of all 3,703,281 independent pairs and 344,150 dependent pairs leaves zero. This also closes the remaining point-3 attachment from the preceding section.
+
+The raw-pair census now resolves **40 of 78**. Earlier-wire donors and these raw-pair substitutions cover **1,248 of 2,585** third-OR columns under the fixed sixth-AND question. The next smallest raw pair is **OR(3,12)**. Its 873 independent and 260 dependent candidates have a union of **1,059**, with **372 maximal representatives**. The new frontier was independently enumerated over 3,684,255 independent pairs and 342,702 dependent pairs. Both methods returned identical bytes with SHA-256 `63fa112288b182c213dea21c65031ffb6b1d761260ab1a3df01bc44a786dc7eb`. Resume from `case35-h19-3-12-post-eight-twelve-50.json.gz`.
+
+The direct CaDiCaL run for OR(3,12) (same command above with operands 3 and 12, 45 seconds) returned UNKNOWN at timeout, 56 encoded rows and no decoded candidates. The public project still listed the unrestricted task as a conjecture at 12:55 UTC.
+
+Replay both OR(8,12) groups, the supplemental and final witnesses, and then the cumulative census:
+
+```sh
+OPENBLAS_NUM_THREADS=1 python research/order3_case35_h19_third_eight_twelve.py verify
+OPENBLAS_NUM_THREADS=1 python research/order3_case35_h19_raw_frontier_index.py --include-eight-twelve --write-next-to /tmp
+```
+
+To repeat discovery on the final four products, pass the intermediate archive and a new output path:
+
+```sh
+OPENBLAS_NUM_THREADS=1 python research/order3_case35_h19_weighted_floor.py research/results/case35-h19-8-12-post-eight-twelve-50.json.gz /tmp/last-four.json.gz
+```
+
+The census reuses the authenticated run-48 baseline. Every previously open raw row was recovered with its original byte digest, then filtered only by new integer-checked ranks. As an additional cross-check, generating the two closing pairs and the next pair from the older candidate pool keys gave the same bytes as the authenticated-frontier method.
