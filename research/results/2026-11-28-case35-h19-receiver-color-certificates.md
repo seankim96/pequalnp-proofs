@@ -26,3 +26,15 @@ r=research/results
 python research/order3_case35_h19_extend_census.py "$r/case35-h19-verified-ranks-51.json.gz" 6b0b074360e33f0d83f98fdea5ac3fe51fd33a5f768fcc0db4fab459371d07f7 52 --pair 10 12 --fresh --write-to /tmp
 python research/order3_case35_receiver_fractional_colors.py verify "$r/case35-h19-3-12-color-delta-52.json.gz"
 ```
+
+## OR(1,9) and the next frontier
+
+From the 1,109 products above, 194 grouped integer certificates close this branch (102 at floor 20, 92 at floor 21). Neither independent nor dependent products remain. Re-enumerating 3,654,456 independent and 340,677 dependent pairs reproduced the empty frontier. The separate 90-second direct CaDiCaL run ended UNKNOWN with 56 encoded rows and zero decoded candidates. The cumulative count is 45/78 raw pairs, covering 1,253/2,585 third columns.
+
+The next smallest raw branch is OR(8,9). Its 835 independent and 255 dependent products have union 1,040 and 488 maximal representatives. A fresh enumeration of 3,681,541 independent and 342,626 dependent pairs matched the saved frontier byte-for-byte. The frontier SHA-256 is `8f8394f1b9bb73efd20ac6db0c26ab5f9e571e3ddc45b6ae9034edb79abfbe09`, the 2,930-rank archive SHA-256 is `4f26f6c3db46ab22b416a656380a7c461a037375a4da6bacf7dad860ad6ff86b` (both decompressed). Reproduce by adding `--pair 1 9` to the census command above.
+
+## Verified color-encoding lemma
+
+`PlaneReceiverColorPrecedence` proves that a coloring of the original residual graph exists exactly when its folded graph has a nonempty color selection on each row, disjoint selections across edges, its initial clique pinned in order, and every smaller free color appearing before a larger selected one. The proof minimizes a coloring lexicographically and exchanges two unused colors at their first occurrence. A model selecting several colors per row yields a coloring of the original graph through the fold map.
+
+Pinned Lean 4.36.0, upstream `54470f8e801d2a428046c8b82876cb58543795ac`, checker mode `check` against `research/statements/PlaneReceiverColorPrecedence.txt`: ACCEPTED, 1,716 project constants rechecked. All 87 definitions hashes and the one proof-module hash matched source. The checked claim is the color-encoding lemma. The assignment's existence proposition remains open.

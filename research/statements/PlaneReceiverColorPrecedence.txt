@@ -1,0 +1,10 @@
+∀ {R : Type} {n k p : Nat} (edge : R → R → Prop)
+    (row : Fin n → R) (fold : R → Fin n),
+    (∀ a b, edge a b → edge (row (fold a)) (row (fold b))) →
+    (∀ i j : Fin n, i < j → j.val < p → edge (row i) (row j)) →
+    ((∃ color : R → Fin k, ∀ a b, edge a b → color a ≠ color b) ↔
+      ∃ pick : Fin n → Fin k → Prop,
+        (∀ i, ∃ c, pick i c) ∧
+        (∀ i j c, edge (row i) (row j) → pick i c → ¬ pick j c) ∧
+        (∀ i c, i.val < p → pick i c → c.val = i.val) ∧
+        (∀ j c d, pick j c → p ≤ d.val → d < c → ∃ i, i < j ∧ pick i d))
