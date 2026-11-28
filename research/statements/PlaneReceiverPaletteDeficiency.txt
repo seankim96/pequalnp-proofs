@@ -1,0 +1,9 @@
+∀ {A B : Type} {q d : Nat} (left : A → Fin q) (right : B → Fin q)
+    (edge : A → B → Prop) (mateL : A → Bool) (mateR : B → Bool)
+    (compatible : Fin q → Finset (Fin q)),
+    (∀ i j, j ∈ compatible i ↔
+      ∀ a b, left a = i → right b = j → edge a b → mateL a ≠ mateR b) →
+    ((∃ relabel : Fin q → Fin q ⊕ Fin d, Function.Injective relabel ∧
+      ∀ a b, edge a b → mateL a = mateR b →
+        relabel (left a) ≠ Sum.inl (right b)) ↔
+    ∀ s : Finset (Fin q), s.card ≤ (s.biUnion compatible).card + d)

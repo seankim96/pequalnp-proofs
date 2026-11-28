@@ -1,0 +1,6 @@
+∀ {R C : Type} (edge : R → R → Prop) (old : R → Option C),
+    (∀ a b, edge a b → old a = none → old b = none → False) →
+    (∀ a b c, edge a b → old a = some c → old b = some c → False) →
+    ((∃ color : R → C, (∀ a c, old a = some c → color a = c) ∧
+      ∀ a b, edge a b → color a ≠ color b) ↔
+     ∀ a, old a = none → ∃ c, ∀ b, old b = some c → ¬ edge a b ∧ ¬ edge b a)

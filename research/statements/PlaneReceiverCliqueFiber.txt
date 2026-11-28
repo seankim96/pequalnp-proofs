@@ -1,0 +1,6 @@
+∀ {V X Y : Type} (edge : V → V → Prop) (pin : V → X) (mate : V → Y) (s : V → Prop),
+    (∀ a b, s a → s b → a ≠ b →
+      edge a b ∧ (pin a = pin b ∨ mate a = mate b)) ↔
+    (∀ a b, s a → s b → a ≠ b → edge a b) ∧
+      ((∀ a b, s a → s b → pin a = pin b) ∨
+       (∀ a b, s a → s b → mate a = mate b))
