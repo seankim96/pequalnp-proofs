@@ -1,4 +1,4 @@
-"""Exact palette-extension costs for fixed fiber partitions after OR(7,9).
+"""Exact palette-extension costs for fixed fiber partitions after a specified third OR.
 
 For every physical fifth OR, save both a partial matching of compatible color
 classes and a Hall subset proving that the same number of extra colors is required.
@@ -66,8 +66,8 @@ def check(matrix, matching, subset):
     return deficit
 
 
-def census(pair, mode):
-    prefix = [*prefix_sources(), BASE[7] | BASE[9]]
+def census(pair, mode, third=(7, 9), session=54):
+    prefix = [*prefix_sources(), BASE[third[0]] | BASE[third[1]]]
     a, b = pair
     pin = prefix[a] | prefix[b]
     mates = guard_unions([*prefix, pin])
@@ -78,7 +78,7 @@ def census(pair, mode):
     left.extend([0] * (q-len(left)))
     right.extend([0] * (q-len(right)))
     tensor = compatibility(left,right,mates)
-    output = ROOT / f"case35-h19-7-9-pin-{a}-{b}-palette-deficiency-54.json.gz"
+    output = ROOT / f"case35-h19-{third[0]}-{third[1]}-pin-{a}-{b}-palette-deficiency-{session}.json.gz"
     header = {"left": list(map(hex,left)), "right": list(map(hex,right))}
     if mode == "verify":
         saved, rows = json.loads(gzip.decompress(output.read_bytes()))
@@ -113,6 +113,9 @@ def census(pair, mode):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["write","verify"])
+    parser.add_argument("--third", type=int, nargs=2, default=(7, 9))
+    parser.add_argument("--pin", type=int, nargs=2, action="append")
+    parser.add_argument("--session", type=int, default=54)
     args = parser.parse_args()
-    for pair in [(10,11),(15,41)]:
-        census(pair,args.mode)
+    for pair in args.pin or [(10,11),(15,41)]:
+        census(pair, args.mode, args.third, args.session)
