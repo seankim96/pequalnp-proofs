@@ -87,12 +87,13 @@ def packing(masks):
     return [i for i in range(52) if result >> i & 1]
 
 
-def discover(p):
+def discover(p, negative_order=None):
     a, d = envelope(BASE[3]&BASE[15]), envelope(p)
     pool = prune_sources([*BASE, a, d])
     graph = witness_graph(pool)
-    rows = independent(graph, list(range(468)))
-    off = independent(graph, [j for j in range(468) if not BASE[32] >> (52+j) & 1])
+    ordered = list(range(468)) if negative_order is None else negative_order
+    rows = independent(graph, ordered)
+    off = independent(graph, [j for j in ordered if not BASE[32] >> (52+j) & 1])
     if len(rows) <= 128 or len(off) <= 64:
         return None
     tests = []
@@ -141,3 +142,5 @@ if __name__ == "__main__":
             print("unresolved fourth branches", sum(r[4]=="representative" for r in rows), "products on representatives",len(representatives))
             print("floor histogram",sorted(Counter(k for _,_,k in ranks).items()))
             print("products",len(ps),len(left),"maximal representatives",len(reps),len(maximal(left)))
+            if left or representatives or any(row[3] for row in rows):
+                raise ValueError("the witness ledger leaves candidates on OR(0,12)")

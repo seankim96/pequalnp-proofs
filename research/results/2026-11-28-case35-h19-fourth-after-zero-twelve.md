@@ -70,3 +70,13 @@ python research/order3_prefix_search.py --solver "$CADICAL" --case 35 \
   --star-probes --after-fifteen AND 3 15 --after-fifteen OR 12 42 \
   --after-fifteen OR 8 12 --seconds 45
 ```
+
+## OR(8,12) with a fourth OR attaching another point
+
+For each point t other than 8 or 12, fix the fourth ordinary gate to OR(OR(8,12),t). Allow all fifth ORs and both masked and unmasked sixth-AND operands. Intersect their candidate truth columns with the digest-checked full raw-pair frontier. The eleven restricted unions have 270 different products in total and 155 maximal representatives. The per-point CSV gives the number of fifth columns and nonempty columns before these new certificates.
+
+The first pass generated 154 independently replayed integer certificates (75 with OR floor 20 and 79 with floor 21). Ten of the eleven attachments closed. For t=3, one fifth OR and one product remained. Across the full OR(8,12) branch these certificates reduce the 1,058 products to 728, with 288 maximal representatives. The independent and dependent components have 631 and 162 products. Separate enumeration of all eleven fourth attachments and of the entire raw pair reproduced these results. The 728-product archive has uncompressed SHA-256 `6b309ff443b0e92ca97541e8e09a712041767306cd14211fbc6982fe6f79843a`.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python research/order3_case35_h19_eight_twelve_attachments.py --verify research/results/case35-h19-8-12-attachment-witnesses-50.jsonl.gz
+```
