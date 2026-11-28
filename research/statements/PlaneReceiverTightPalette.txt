@@ -1,0 +1,8 @@
+∀ {V : Type} {n k : Nat} (edge : V → V → Prop) (row : Fin n → V)
+    (allowed : V → Finset (Fin k)) (palette : Finset (Fin k)),
+    (∀ i j, i ≠ j → edge (row i) (row j)) →
+    (∀ i, allowed (row i) ⊆ palette) →
+    ∀ color : V → Fin k, (∀ v, color v ∈ allowed v) →
+      (∀ v w, edge v w → color v ≠ color w) →
+      n ≤ palette.card ∧
+      (palette.card = n → ∀ v, (∀ i, edge (row i) v) → color v ∉ palette)

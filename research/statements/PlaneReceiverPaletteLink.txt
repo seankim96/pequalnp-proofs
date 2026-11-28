@@ -1,0 +1,9 @@
+∀ {V : Type} {k : Nat} (edge : V → V → Prop) (row : Fin k → V)
+    (keep : Finset (Fin k)) (color : V → Fin k),
+    (∀ i j, i ≠ j → edge (row i) (row j)) →
+    (∀ v w, edge v w → color v ≠ color w) →
+    let L := {v : V // ∀ i, i ∉ keep → edge (row i) v}
+    ∃ paint : L → {i : Fin k // i ∈ keep},
+      (∀ x y : L, paint x = paint y ↔ color x.val = color y.val) ∧
+      (∀ x y : L, edge x.val y.val → paint x ≠ paint y) ∧
+      ∀ (i : Fin k) (x : L), x.val = row i → (paint x).val = i
