@@ -56,3 +56,17 @@ OPENBLAS_NUM_THREADS=1 python research/order3_case35_rank_checkpoint.py --output
 ```
 
 The separate direct search fixing OR(1,12) and permitting at least 19 guard reads (same common arguments, 75 seconds) also ended UNKNOWN at timeout, 56 encoded rows and no decoded candidates.
+
+## OR(11,12) excluded and resumption point
+
+The same 63-gate branch with third OR(11,12) started at 818 products and 295 maximal representatives. The grouped pass produced 191 verified records (129 at OR floor 20, 62 at 21). Twelve dependent products remained, with six maximal representatives. The weighted pass produced six more floor-20 certificates. Both residual sets are empty. A fresh enumeration of 3,703,281 independent and 344,122 dependent OR pairs reproduced that result. The separate direct CaDiCaL run allowing at least 19 guard reads used 75 seconds and returned UNKNOWN, 56 encoded rows and zero decoded candidates.
+
+**Resume at OR(10,12)** with `case35-h19-10-12-sixth-frontier-51.json.gz`. The 772 independent and 151 dependent products have a union of 859 and 323 signed-maximal representatives. A separate enumeration of 3,703,281 independent and 344,143 dependent OR pairs matched the canonical decompressed bytes, SHA-256 `2a366da98012588f0ce88aa66f18f1ac4036ebcf1121cd7dcae2e481beb7b517`.
+
+The cumulative result is **43 resolved raw pairs out of 78** and **1,251 covered third columns out of 2,585**. All 611 new integer records were replayed: 366 have OR floor 20 and 245 have floor 21. The 2,532-rank cumulative archive `case35-h19-verified-ranks-51.json.gz` has canonical uncompressed SHA-256 `6b0b074360e33f0d83f98fdea5ac3fe51fd33a5f768fcc0db4fab459371d07f7`. To reproduce both the next frontier and the cumulative archive, run:
+
+```sh
+OPENBLAS_NUM_THREADS=1 python research/order3_case35_h19_third_pair_census_51.py --through 11 --write-to /tmp --write-ranks /tmp/rebuilt-51.json.gz
+```
+
+The public snapshot at 2026-11-28 13:21:19 UTC still listed the unrestricted question as a conjecture. These exclusions concern the fixed prefix, guard budget, ordinary-gate split and position of the sixth AND specified above. The graph-coloring proof is a separate structural reduction.
