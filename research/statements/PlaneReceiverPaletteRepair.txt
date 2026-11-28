@@ -1,0 +1,8 @@
+∀ {V C : Type} (edge : V → V → Prop) (base : V → C) (free : C → Prop),
+    (∃ paint : V → C,
+      (∀ v w, edge v w → paint v ≠ paint w) ∧
+      (∀ v, ¬ free (base v) → paint v = base v) ∧
+      (∀ v, free (base v) → free (paint v))) ↔
+    (∀ v w, ¬ free (base v) → ¬ free (base w) → edge v w → base v ≠ base w) ∧
+    (∃ patch : {v : V // free (base v)} → {c : C // free c},
+      ∀ v w, edge v.val w.val → patch v ≠ patch w)
