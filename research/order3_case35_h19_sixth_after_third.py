@@ -15,10 +15,15 @@ from order3_case35_h19_fifth_after_first_or import INDEPENDENT, DEPENDENT
 from order3_case35_h19_sixth_gate import SIXTH
 
 
+def prefix_sources_from(base):
+    return [*base, base[3] & base[15], base[12] | base[42]]
+
+
 def third_column(base, point, partner, mask=0):
     """Use bit 0 for a guarded left input and bit 1 for a guarded right input."""
-    left = base[point] & base[32] if mask & 1 else base[point]
-    right = base[partner] & base[32] if mask & 2 else base[partner]
+    wires = prefix_sources_from(base)
+    left = wires[point] & base[32] if mask & 1 else wires[point]
+    right = wires[partner] & base[32] if mask & 2 else wires[partner]
     return left | right
 
 

@@ -11,7 +11,7 @@ from order3_case35_h19_fifth_after_first_or import unexcluded as common_unexclud
 from order3_case35_h19_seventh_point_chain import SEVENTH
 from order3_case35_h19_sixth_after_third import (
     DENSE, FAMILY, SEED, checked_parent, dependent_frontier, dominates, guard_unions,
-    parent_pool, relevant, serialize_pools, supply_test, third_column, verify,
+    parent_pool, prefix_sources_from, relevant, serialize_pools, supply_test, third_column, verify,
 )
 
 
@@ -21,8 +21,7 @@ def verified(manifest):
 
 
 def prefix_sources():
-    b = parent_pool()
-    return [*b, b[3] & b[15], b[12] | b[42]]
+    return prefix_sources_from(parent_pool())
 
 
 def raw_supplier(column):
