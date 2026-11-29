@@ -92,7 +92,7 @@ def run(args):
             ranks = list(pool.map(verify, map(json.loads, stream), chunksize=4))
     print("floor histogram", sorted(Counter(k for _, _, k in ranks).items()))
     if ranks:
-        covers = supply_test(ranks, j, i)
+        covers = supply_test(ranks, j, i, args.mask)
         left, right = ({p for p in group if not covers(p)} for group in (left, right))
     data = frontier_bytes(left, right)
     print("independent, dependent, union, maximal", len(left), len(right), len(left | right),
@@ -108,6 +108,8 @@ if __name__ == "__main__":
     parser.add_argument("sha256")
     parser.add_argument("ledger", type=Path)
     parser.add_argument("--pair", required=True, type=int, nargs=2)
+    parser.add_argument("--mask", type=int, choices=range(4), default=0,
+                        help="guard-mask bits on the two OR operands during replay")
     parser.add_argument("--group-size", type=int, default=4)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()

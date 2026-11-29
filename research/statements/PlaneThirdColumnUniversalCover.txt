@@ -1,0 +1,7 @@
+∀ (R : Type) (target : R → Bool) (columns representatives : (R → Bool) → Prop),
+    (∀ x, columns x → ∃ y, representatives y ∧
+      ∀ r, x r = target r → y r = target r) ↔
+    (∀ f : R → Bool → Bool,
+      (∀ r, f r false = true → f r true = true) →
+      (∃ x, columns x ∧ ∀ r, f r (x r) = target r) →
+      ∃ y, representatives y ∧ ∀ r, f r (y r) = target r)
