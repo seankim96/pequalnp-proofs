@@ -1,0 +1,9 @@
+∀ (V : Type) (k : Nat) (edge : V → V → Prop) (touch : V → Fin k → Prop),
+    (∃ (pin : Fin k → Fin k) (color : V → Fin k),
+      Function.Injective pin ∧
+      (∀ v i, touch v i → color v ≠ pin i) ∧
+      ∀ v w, edge v w → color v ≠ color w) ↔
+    ∃ lit : V → Fin k → Bool,
+      (∀ v, ∃ i, ¬ touch v i ∧ lit v i = true) ∧
+      ∀ v w i, edge v w → ¬ touch v i → ¬ touch w i →
+        ¬ (lit v i = true ∧ lit w i = true)
