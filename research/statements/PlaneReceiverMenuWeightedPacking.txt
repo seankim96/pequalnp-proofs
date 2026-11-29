@@ -1,0 +1,14 @@
+∀ (R P I O : Type) (target : R → Prop) (observe : O → P → R → Prop)
+    (available menu : Finset P) (tests : Finset I) (op : I → O) (witness : I → P)
+    (weight : I → Nat) (cost : P → Nat) (charge : P → I → Nat),
+    let supplies := fun (d : P) (i : I) => ∀ r,
+      (target r → observe (op i) (witness i) r → observe (op i) d r) ∧
+      (¬ target r → observe (op i) d r → observe (op i) (witness i) r)
+    (∀ i ∈ tests, witness i ∈ available) →
+    (∀ d ∈ menu, ∀ i ∈ tests, supplies d i → weight i ≤ charge d i) →
+    (∀ d ∈ menu, (∑ i ∈ tests, charge d i) ≤ cost d) →
+    (∀ (o : O) (f : R → Prop → Prop),
+      (∀ r a b, (a → b) → f r a → f r b) →
+      (∃ x ∈ available, ∀ r, f r (observe o x r) ↔ target r) →
+      ∃ y ∈ menu, ∀ r, f r (observe o y r) ↔ target r) →
+    (∑ i ∈ tests, weight i) ≤ ∑ d ∈ menu, cost d
