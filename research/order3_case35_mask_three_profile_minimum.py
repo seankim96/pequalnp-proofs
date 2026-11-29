@@ -1,4 +1,6 @@
-"""Replay case-35 (3,19,2) raw mismatch masks and count all minimum test suites."""
+"""Replay case-35 guarded wire-19 mismatch masks and count all minimum test suites."""
+import argparse
+import json
 from collections import Counter
 from itertools import combinations
 from math import comb
@@ -40,23 +42,53 @@ def profile_count(masks, size):
     return counts[size, (1 << len(masks)) - 1]
 
 
-def main():
+FRONTIERS = {
+    3: (82, '1cf59ff137d029a15d9add186aaabc54c99fc442936d9a9725b4ed5b8b3a7892', 'Three'),
+    4: (83, 'c9151dc45a470b299727e29a518e365d44ddfb238333b21b371939807fbf5435', 'Four'),
+}
+
+
+def verify_physical_dual(path, targets, wires, guard, selected):
+    """A witness is (ascending target index, donor index, guard flag, weight)."""
+    data = json.loads(path.read_text())
+    ordered = sorted(targets)
+    loads = [0] * 520
+    total = 0
+    for target, donor, masked, weight in data:
+        assert 0 <= target < len(ordered) and 0 <= donor < len(wires)
+        assert masked in (0, 1) and isinstance(weight, int) and weight > 0
+        output = wires[donor] & guard if masked else wires[donor]
+        mismatch = (POS & ordered[target] & ~output) | (NEG & output & ~ordered[target])
+        assert mismatch & selected
+        for row in range(len(loads)):
+            if mismatch >> row & 1:
+                loads[row] += weight
+        total += weight
+    capacity = max(loads)
+    assert capacity > 0 and (total + capacity - 1) // capacity == selected.bit_count()
+    print('physical dual comparisons / total weight / maximum row load', len(data), total, capacity)
+
+
+def main(wire=3, dual=None):
     research = Path(__file__).resolve().parent
-    path = research / 'results/case35-h19-3-19-mask2-postmask-frontier-82.json.gz'
-    left, right = frontier(path, '1cf59ff137d029a15d9add186aaabc54c99fc442936d9a9725b4ed5b8b3a7892')
+    checkpoint, digest, name = FRONTIERS[wire]
+    path = research / f'results/case35-h19-{wire}-19-mask2-postmask-frontier-{checkpoint}.json.gz'
+    left, right = frontier(path, digest)
     sources = prefix_sources()
     guard = sources[32]
-    wires = [*sources, sources[3] | (sources[19] & guard)]
+    wires = [*sources, sources[wire] | (sources[19] & guard)]
     targets = left | right
     clauses = {(POS & target & ~output) | (NEG & output & ~target)
                for target in targets for donor in wires for output in (donor, donor & guard)}
     masks = inclusion_minimal(clauses)
-    module = research.parent / 'lean/PEqualNP/Research/PlaneCase35MaskThreeProfileMinimum.lean'
+    module = research.parent / f'lean/PEqualNP/Research/PlaneCase35Mask{name}ProfileMinimum.lean'
     raw = module.read_text().split('let raw : List Nat := [', 1)[1].split(']', 1)[0]
     assert masks == tuple(int(token.strip(), 16) for token in raw.split(','))
     selected, _ = minimum_row_set(clauses)
     selection = sum(1 << i for i in selected)
     assert all(m & selection for m in clauses)
+    if dual is not None:
+        verify_physical_dual(dual, targets, wires, guard, selection)
     print('targets / wires / comparisons / distinct / minimal',
           len(targets), len(wires), len(targets) * len(wires) * 2, len(clauses), len(masks))
     print('minimum and selected row indices', len(selected), selected)
@@ -91,4 +123,8 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--wire', type=int, choices=sorted(FRONTIERS), default=3)
+    parser.add_argument('--dual', type=Path, help='verify a weighted physical comparison certificate')
+    args = parser.parse_args()
+    main(args.wire, args.dual)
