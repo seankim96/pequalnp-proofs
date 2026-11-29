@@ -1,0 +1,8 @@
+∀ (R : Type) (pos guard donor target : R → Prop),
+    let covers := fun (d : R → Prop) => ∀ r,
+      (pos r → target r → d r) ∧ (¬pos r → d r → target r)
+    ¬ (covers donor ∨ covers (fun r => donor r ∧ guard r)) ↔
+      (∃ r, pos r ∧ target r ∧ ¬donor r) ∨
+      (∃ r, ¬pos r ∧ donor r ∧ guard r ∧ ¬target r) ∨
+      ((∃ p, pos p ∧ target p ∧ donor p ∧ ¬guard p) ∧
+       (∃ n, ¬pos n ∧ donor n ∧ ¬guard n ∧ ¬target n))
