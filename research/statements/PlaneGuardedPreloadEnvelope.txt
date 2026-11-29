@@ -1,0 +1,9 @@
+∀ (R I : Type) (positive guard donor : R → Prop) (target : I → R → Prop),
+    let covers := fun (d q : R → Prop) => ∀ r,
+      (positive r → q r → d r) ∧ (¬ positive r → d r → q r)
+    let maskable := fun i => ∀ r, positive r → target i r → guard r
+    let envelope := fun r =>
+      (positive r ∧ ∃ i, target i r) ∨
+      (¬ positive r ∧ ∀ i, target i r ∨ (maskable i ∧ ¬ guard r))
+    covers donor envelope ↔
+      ∀ i, covers donor (target i) ∨ covers (fun r => donor r ∧ guard r) (target i)
