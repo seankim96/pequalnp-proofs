@@ -1,0 +1,8 @@
+∀ (D : Type) (A W : D → Type) (decode : (d : D) → W d → A d)
+    (conflict : (d e : D) → A d → A e → Prop),
+    (∀ d a, ∃ w, decode d w = a) →
+    ((∃ lit : (d : D) → A d → Bool,
+       (∀ d, ∃ a, lit d a = true) ∧
+       ∀ d e a b, conflict d e a b → ¬ (lit d a = true ∧ lit e b = true)) ↔
+     (∃ word : (d : D) → W d,
+       ∀ d e, ¬ conflict d e (decode d (word d)) (decode e (word e))))
