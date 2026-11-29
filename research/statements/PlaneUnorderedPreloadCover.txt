@@ -1,0 +1,11 @@
+∀ (R : Type) (target : R → Prop)
+    (sources donors : (R → Prop × Prop) → Prop),
+    let le := fun (p q : Prop × Prop) =>
+      ((p.1 ∧ p.2) → q.1 ∧ q.2) ∧ ((p.1 ∨ p.2) → q.1 ∨ q.2)
+    (∀ x, sources x → ∃ y, donors y ∧ ∀ r,
+      (target r → le (x r) (y r)) ∧ (¬target r → le (y r) (x r))) ↔
+    (∀ f : R → Prop × Prop → Prop,
+      (∀ r a b, (a.1 → b.1) → (a.2 → b.2) → f r a → f r b) →
+      (∀ r a b, f r (a,b) ↔ f r (b,a)) →
+      (∃ x, sources x ∧ ∀ r, f r (x r) ↔ target r) →
+      ∃ y, donors y ∧ ∀ r, f r (y r) ↔ target r)
