@@ -39,6 +39,8 @@ if __name__ == "__main__":
     parser.add_argument("sha256")
     parser.add_argument("session", type=int)
     parser.add_argument("--pair", nargs=2, type=int, action="append", required=True)
+    parser.add_argument("--extra-ledger", type=Path, action="append", default=[],
+                        help="replay additional two-preload floor witnesses shared across point pairs")
     parser.add_argument("--write-to", type=Path)
     parser.add_argument("--fresh", action="store_true", help="enumerate the layouts again for the requested pairs and successor")
     args = parser.parse_args()
@@ -54,6 +56,11 @@ if __name__ == "__main__":
                     checked = list(pool.map(verify, map(json.loads, f), chunksize=4))
                 ranks.extend(checked)
                 print((i, j), kind, sorted(Counter(k for _, _, k in checked).items()), flush=True)
+        for ledger in args.extra_ledger:
+            with gzip.open(ledger, "rt") as stream:
+                checked = list(pool.map(verify, map(json.loads, stream), chunksize=4))
+            ranks.extend(checked)
+            print(ledger.name, sorted(Counter(k for _, _, k in checked).items()), flush=True)
     rows = remaining(ranks)
     frontiers = {(i, j): (l, d) for _, i, j, l, d in rows}
     closed = set(combinations(range(13), 2)) - set(frontiers)

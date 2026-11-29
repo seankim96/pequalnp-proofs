@@ -1,0 +1,8 @@
+∀ {V : Type} [DecidableEq V] {k : Nat} (edge : V → V → Prop)
+    (row : Fin k → V) (v : V),
+    (∀ i j, i ≠ j → edge (row i) (row j)) →
+    ((∃ f : V → Fin k, ∀ x y, edge x y → f x ≠ f y) ↔
+      ∃ i : Fin k, ¬ edge v (row i) ∧ ¬ edge (row i) v ∧
+        let fold := fun x : V => if x = v then row i else x
+        ∃ g : V → Fin k, ∀ x y,
+          (∃ a b, edge a b ∧ fold a = x ∧ fold b = y) → g x ≠ g y)
