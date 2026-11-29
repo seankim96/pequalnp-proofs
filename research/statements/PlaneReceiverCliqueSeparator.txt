@@ -1,0 +1,6 @@
+∀ {V : Type} {k : Nat} (edge : V → V → Prop) (L R : V → Prop),
+    (∀ x y, edge x y → (L x ∧ L y) ∨ (R x ∧ R y)) →
+    (∀ x y, L x → R x → L y → R y → x ≠ y → edge x y) →
+    ((∃ f : V → Fin k, ∀ x y, edge x y → f x ≠ f y) ↔
+      (∃ l : V → Fin k, ∀ x y, L x → L y → edge x y → l x ≠ l y) ∧
+      (∃ r : V → Fin k, ∀ x y, R x → R y → edge x y → r x ≠ r y))
