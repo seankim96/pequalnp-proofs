@@ -47,6 +47,7 @@ FRONTIERS = {
     4: (83, 'c9151dc45a470b299727e29a518e365d44ddfb238333b21b371939807fbf5435', 'Four'),
     5: (84, '8a1c1ff7ab8acdf70358cb3a5a727a95c0a0dd19799dfd470ac232c0df84abda', 'Five'),
     6: (85, '4977a51143d06df5453762caba28a76afb5fc92eab0dd2141dac60fc546cdd96', 'Six'),
+    8: (86, 'ac4a90dda24f745735765e7e1d8a1b0927bc278a957918d2858e8ee4a5026383', 'Eight'),
 }
 
 
@@ -107,21 +108,50 @@ def verify_core_minimum(path, masks, row_minimum, example_size):
     forced = {b.bit_length() - 1 for b in blockers if b.bit_count() == 1}
     forced_bits = sum(1 << i for i in forced)
     residual = [b for b in blockers if not b & forced_bits]
-    optional = sorted(set(range(len(masks))) - forced)
-    valid = candidates = 0
-    for extra in combinations(optional, lower - len(forced)):
-        bits = sum(1 << i for i in extra)
-        if all(bits & b for b in residual):
-            candidates += 1
-            chosen = {masks[i] for i in forced.union(extra)}
-            if len(minimum_row_set(chosen)[0]) == row_minimum:
-                valid += 1
+    # Branch on a missed blocker. Excluding earlier choices partitions the
+    # completions by the first chosen member of that blocker.
+    def visit(pending, chosen, available):
+        if not pending:
+            assert chosen.bit_count() == lower
+            family = {m for i, m in enumerate(masks) if chosen >> i & 1}
+            return 1, int(len(minimum_row_set(family)[0]) == row_minimum)
+        if chosen.bit_count() >= lower:
+            return 0, 0
+        choices = min((b & available for b in pending), key=int.bit_count)
+        candidates = valid = 0
+        while choices:
+            bit = choices & -choices
+            choices ^= bit
+            available ^= bit
+            count, successes = visit([b for b in pending if not b & bit],
+                                     chosen | bit, available)
+            candidates += count
+            valid += successes
+        return candidates, valid
+
+    candidates, valid = visit(residual, forced_bits, ((1 << len(masks)) - 1) ^ forced_bits)
     print('mandatory mask indices / candidates after blockers / optimum minimal-mask families',
           len(forced), candidates, valid)
     assert valid
 
 
-def main(wire=3, dual=None, critical=None, core_bound=None):
+def verify_fractional(path, clauses, masks):
+    data = json.loads(path.read_text())
+    scale = data['scale']
+    assert isinstance(scale, int) and scale > 0
+    rows, dual = data['rows'], data['masks']
+    for pairs, size in ((rows, 520), (dual, len(masks))):
+        assert len(dict(pairs)) == len(pairs)
+        assert all(isinstance(i, int) and 0 <= i < size and isinstance(w, int) and w > 0
+                   for i, w in pairs)
+    assert all(sum(w for i, w in rows if mask >> i & 1) >= scale for mask in clauses)
+    assert all(sum(w for i, w in dual if masks[i] >> row & 1) <= scale for row in range(520))
+    total = sum(w for _, w in rows)
+    assert total == sum(w for _, w in dual)
+    print('fractional cover numerator / denominator', total, scale)
+
+
+def main(wire=3, dual=None, critical=None, core_bound=None, fractional=None):
     research = Path(__file__).resolve().parent
     checkpoint, digest, name = FRONTIERS[wire]
     path = research / f'results/case35-h19-{wire}-19-mask2-postmask-frontier-{checkpoint}.json.gz'
@@ -141,6 +171,8 @@ def main(wire=3, dual=None, critical=None, core_bound=None):
         example_size = verify_critical(critical, targets, wires, guard, len(selected))
         if core_bound is not None:
             verify_core_minimum(core_bound, masks, len(selected), example_size)
+    if fractional is not None:
+        verify_fractional(fractional, clauses, masks)
     selection = sum(1 << i for i in selected)
     assert all(m & selection for m in clauses)
     if dual is not None:
@@ -184,7 +216,8 @@ if __name__ == '__main__':
     parser.add_argument('--dual', type=Path, help='verify a weighted physical comparison certificate')
     parser.add_argument('--critical', type=Path, help='replay a deletion-critical physical comparison family')
     parser.add_argument('--core-bound', type=Path, help='verify minimum size of an equally hard comparison family')
+    parser.add_argument('--fractional', type=Path, help='verify matching rational cover and packing weights')
     args = parser.parse_args()
     if args.core_bound and not args.critical:
         parser.error('--core-bound requires --critical')
-    main(args.wire, args.dual, args.critical, args.core_bound)
+    main(args.wire, args.dual, args.critical, args.core_bound, args.fractional)
