@@ -45,6 +45,7 @@ def profile_count(masks, size):
 FRONTIERS = {
     3: (82, '1cf59ff137d029a15d9add186aaabc54c99fc442936d9a9725b4ed5b8b3a7892', 'Three'),
     4: (83, 'c9151dc45a470b299727e29a518e365d44ddfb238333b21b371939807fbf5435', 'Four'),
+    5: (84, '8a1c1ff7ab8acdf70358cb3a5a727a95c0a0dd19799dfd470ac232c0df84abda', 'Five'),
 }
 
 
@@ -69,7 +70,26 @@ def verify_physical_dual(path, targets, wires, guard, selected):
     print('physical dual comparisons / total weight / maximum row load', len(data), total, capacity)
 
 
-def main(wire=3, dual=None):
+def verify_critical(path, targets, wires, guard, optimum):
+    records = json.loads(path.read_text())
+    ordered = sorted(targets)
+    masks = []
+    for record in records:
+        t, d, flag = record['comparison']
+        assert 0 <= t < len(ordered) and 0 <= d < len(wires) and flag in (0, 1)
+        out = wires[d] & guard if flag else wires[d]
+        masks.append((POS & ordered[t] & ~out) | (NEG & out & ~ordered[t]))
+    assert len(set(masks)) == len(masks)
+    assert len(minimum_row_set(set(masks))[0]) == optimum
+    for i, record in enumerate(records):
+        rows = set(record['without'])
+        assert len(rows) == optimum - 1 and all(0 <= r < 520 for r in rows)
+        bits = sum(1 << r for r in rows)
+        assert [j for j, m in enumerate(masks) if not bits & m] == [i]
+    print('deletion-critical physical comparisons / minimum', len(masks), optimum)
+
+
+def main(wire=3, dual=None, critical=None):
     research = Path(__file__).resolve().parent
     checkpoint, digest, name = FRONTIERS[wire]
     path = research / f'results/case35-h19-{wire}-19-mask2-postmask-frontier-{checkpoint}.json.gz'
@@ -85,6 +105,8 @@ def main(wire=3, dual=None):
     raw = module.read_text().split('let raw : List Nat := [', 1)[1].split(']', 1)[0]
     assert masks == tuple(int(token.strip(), 16) for token in raw.split(','))
     selected, _ = minimum_row_set(clauses)
+    if critical is not None:
+        verify_critical(critical, targets, wires, guard, len(selected))
     selection = sum(1 << i for i in selected)
     assert all(m & selection for m in clauses)
     if dual is not None:
@@ -126,5 +148,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--wire', type=int, choices=sorted(FRONTIERS), default=3)
     parser.add_argument('--dual', type=Path, help='verify a weighted physical comparison certificate')
+    parser.add_argument('--critical', type=Path, help='replay a deletion-critical physical comparison family')
     args = parser.parse_args()
-    main(args.wire, args.dual)
+    main(args.wire, args.dual, args.critical)
