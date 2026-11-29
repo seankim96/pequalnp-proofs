@@ -1,0 +1,10 @@
+∀ (D C K : Type) (Word : D → Type) (legal : D → C → Prop)
+    (decode : (d : D) → Word d → C)
+    (conflict : D → C → K → Prop) (keep : K → Bool) (untouched : Prop),
+    (∀ d w, legal d (decode d w)) →
+    (∀ d c, legal d c → ∃ w, decode d w = c) →
+    ((∃ lit : D → C → Bool, untouched ∧
+      (∀ d, ∃ c, legal d c ∧ lit d c = true) ∧
+      (∀ d c x, legal d c → conflict d c x → ¬ (lit d c = true ∧ keep x = true))) ↔
+    (untouched ∧ ∃ word : (d : D) → Word d,
+      ∀ d x, conflict d (decode d (word d)) x → keep x = false))
