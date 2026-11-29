@@ -1,0 +1,9 @@
+∀ {V : Type} {k : Nat} (edge : V → V → Prop) (left right : Fin k → V)
+    (color : V → Fin k),
+    (∀ i j, i ≠ j → edge (left i) (left j)) →
+    (∀ i j, i ≠ j → edge (right i) (right j)) →
+    (∀ v w, edge v w → color v ≠ color w) →
+    ∃ perm : Fin k ≃ Fin k,
+      (∀ i j, perm i = j ↔ color (left i) = color (right j)) ∧
+      (∀ i, ¬ edge (left i) (right (perm i))) ∧
+      ∀ i j, left i = right j → perm i = j
