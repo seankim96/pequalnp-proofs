@@ -1,0 +1,9 @@
+∀ {V C : Type} (edge : V → V → Prop) (allow : V → C → Prop)
+    (v : V) (f : V → C),
+    ¬ edge v v →
+    (∀ x, x ≠ v → allow x (f x)) →
+    (∀ x y, x ≠ v → y ≠ v → edge x y → f x ≠ f y) →
+    (¬ ∃ pick : {c // allow v c} → V, Function.Injective pick ∧
+      ∀ c, (edge v (pick c) ∨ edge (pick c) v) ∧ allow (pick c) c.val) →
+    ∃ g : V → C, (∀ x, x ≠ v → g x = f x) ∧
+      (∀ x, allow x (g x)) ∧ ∀ x y, edge x y → g x ≠ g y
