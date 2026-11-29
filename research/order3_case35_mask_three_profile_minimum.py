@@ -46,6 +46,7 @@ FRONTIERS = {
     3: (82, '1cf59ff137d029a15d9add186aaabc54c99fc442936d9a9725b4ed5b8b3a7892', 'Three'),
     4: (83, 'c9151dc45a470b299727e29a518e365d44ddfb238333b21b371939807fbf5435', 'Four'),
     5: (84, '8a1c1ff7ab8acdf70358cb3a5a727a95c0a0dd19799dfd470ac232c0df84abda', 'Five'),
+    6: (85, '4977a51143d06df5453762caba28a76afb5fc92eab0dd2141dac60fc546cdd96', 'Six'),
 }
 
 
@@ -87,9 +88,40 @@ def verify_critical(path, targets, wires, guard, optimum):
         bits = sum(1 << r for r in rows)
         assert [j for j, m in enumerate(masks) if not bits & m] == [i]
     print('deletion-critical physical comparisons / minimum', len(masks), optimum)
+    return len(masks)
 
 
-def main(wire=3, dual=None, critical=None):
+def verify_core_minimum(path, masks, row_minimum, example_size):
+    """Every equally hard subfamily must hit each witnessed set of missed comparisons."""
+    blockers = set()
+    for rows in json.loads(path.read_text()):
+        assert len(set(rows)) < row_minimum and all(0 <= row < 520 for row in rows)
+        bits = sum(1 << row for row in set(rows))
+        missed = sum(1 << i for i, mask in enumerate(masks) if not mask & bits)
+        assert missed
+        blockers.add(missed)
+    lower = len(minimum_row_set(blockers)[0])
+    assert lower == example_size
+    print('distinct blockers / minimum comparisons preserving row minimum', len(blockers), lower)
+
+    forced = {b.bit_length() - 1 for b in blockers if b.bit_count() == 1}
+    forced_bits = sum(1 << i for i in forced)
+    residual = [b for b in blockers if not b & forced_bits]
+    optional = sorted(set(range(len(masks))) - forced)
+    valid = candidates = 0
+    for extra in combinations(optional, lower - len(forced)):
+        bits = sum(1 << i for i in extra)
+        if all(bits & b for b in residual):
+            candidates += 1
+            chosen = {masks[i] for i in forced.union(extra)}
+            if len(minimum_row_set(chosen)[0]) == row_minimum:
+                valid += 1
+    print('mandatory mask indices / candidates after blockers / optimum minimal-mask families',
+          len(forced), candidates, valid)
+    assert valid
+
+
+def main(wire=3, dual=None, critical=None, core_bound=None):
     research = Path(__file__).resolve().parent
     checkpoint, digest, name = FRONTIERS[wire]
     path = research / f'results/case35-h19-{wire}-19-mask2-postmask-frontier-{checkpoint}.json.gz'
@@ -106,7 +138,9 @@ def main(wire=3, dual=None, critical=None):
     assert masks == tuple(int(token.strip(), 16) for token in raw.split(','))
     selected, _ = minimum_row_set(clauses)
     if critical is not None:
-        verify_critical(critical, targets, wires, guard, len(selected))
+        example_size = verify_critical(critical, targets, wires, guard, len(selected))
+        if core_bound is not None:
+            verify_core_minimum(core_bound, masks, len(selected), example_size)
     selection = sum(1 << i for i in selected)
     assert all(m & selection for m in clauses)
     if dual is not None:
@@ -149,5 +183,8 @@ if __name__ == '__main__':
     parser.add_argument('--wire', type=int, choices=sorted(FRONTIERS), default=3)
     parser.add_argument('--dual', type=Path, help='verify a weighted physical comparison certificate')
     parser.add_argument('--critical', type=Path, help='replay a deletion-critical physical comparison family')
+    parser.add_argument('--core-bound', type=Path, help='verify minimum size of an equally hard comparison family')
     args = parser.parse_args()
-    main(args.wire, args.dual, args.critical)
+    if args.core_bound and not args.critical:
+        parser.error('--core-bound requires --critical')
+    main(args.wire, args.dual, args.critical, args.core_bound)
