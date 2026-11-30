@@ -64,28 +64,33 @@ def main(args):
         if left or dep:
             raise ValueError(f"unresolved third column {(i, j, m)}")
         known.append(third_column(base, i, j, m))
-    residual, counts = cover(cols, known)
     archive_hash = save(args.output, f"case35-h19-postmask-ranks-{args.session}.json.gz",
                         serialize_pools(ranks))
     print("ranks / sha256", len(ranks), archive_hash, flush=True)
-    print("covered / residual / maximal", len(cols) - len(residual), len(residual), len(counts), flush=True)
-    unseen = set(residual)
-    for m, histogram in enumerate(by_mask):
-        missing = unseen.intersection(histogram)
-        print("mask / distinct / distinct missing / layouts missing", m, len(histogram),
-              len(missing), sum(histogram[y] for y in missing), flush=True)
-        if m == 3:
-            print("double-masked maximal representatives", len(maximal(missing)), flush=True)
-    if not counts:
-        return
-    winner = min(counts, key=lambda w: (-counts[w], cols[w]))
-    i, j, m = cols[winner]
-    n, pairs, triples, left, dep = census(checked, i, j, m)
-    digest = save(args.output, f"case35-h19-{i}-{j}-mask{m}-postmask-frontier-{args.session}.json.gz",
-                  frontier_bytes(left, dep))
-    print("next / down-set", (i, j, m), counts[winner], flush=True)
-    print("OR columns / dependent pairs / triples / independent / dependent / union / maximal / sha256",
-          n, pairs, triples, len(left), len(dep), len(left | dep), len(maximal(left | dep)), digest, flush=True)
+    while True:
+        residual, counts = cover(cols, known)
+        print("covered / residual / maximal", len(cols) - len(residual), len(residual), len(counts), flush=True)
+        unseen = set(residual)
+        for m, histogram in enumerate(by_mask):
+            missing = unseen.intersection(histogram)
+            print("mask / distinct / distinct missing / layouts missing", m, len(histogram),
+                  len(missing), sum(histogram[y] for y in missing), flush=True)
+            if m == 3:
+                print("double-masked maximal representatives", len(maximal(missing)), flush=True)
+        if not counts:
+            return
+        winner = min(counts, key=lambda w: (-counts[w], cols[w]))
+        i, j, m = cols[winner]
+        n, pairs, triples, left, dep = census(checked, i, j, m)
+        digest = save(args.output, f"case35-h19-{i}-{j}-mask{m}-postmask-frontier-{args.session}.json.gz",
+                      frontier_bytes(left, dep))
+        print("next / down-set", (i, j, m), counts[winner], flush=True)
+        print("OR columns / dependent pairs / triples / independent / dependent / union / maximal / sha256",
+              n, pairs, triples, len(left), len(dep), len(left | dep), len(maximal(left | dep)), digest, flush=True)
+        if left or dep or not args.skip_empty:
+            break
+        known.append(winner)
+        print("closed empty third column", (i, j, m), flush=True)
 
     # A pair of preloads is a single choice. Count survivors that would disappear
     # if the two required columns were allowed to draw from unrelated certificates.
@@ -113,4 +118,6 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--case", nargs=3, type=int, action="append", required=True)
     parser.add_argument("--ledger", type=Path, action="append", default=[])
+    parser.add_argument("--skip-empty", action="store_true",
+                        help="incorporate empty third columns until a nonempty frontier is found")
     main(parser.parse_args())
