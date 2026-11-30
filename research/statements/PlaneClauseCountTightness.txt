@@ -1,0 +1,3 @@
+∀ (m n : Nat) (A : Fin m → Finset (Fin n)), (∀ i, (A i).Nonempty) →
+      ((∃ S : Finset (Fin n), S.card < m ∧ ∀ i, ∃ r ∈ S, r ∈ A i) ↔
+       ∃ i j : Fin m, i ≠ j ∧ ∃ r, r ∈ A i ∧ r ∈ A j)
