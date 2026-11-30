@@ -1,0 +1,8 @@
+∀ (n : Nat) (before after : List (Finset (Fin n))) (budget : Nat),
+    let hits := fun (S : Finset (Fin n)) (A : List (Finset (Fin n))) =>
+      ∀ a ∈ A, ∃ r ∈ S, r ∈ a
+    ((∃ S : Finset (Fin n), S.card ≤ budget ∧ hits S before ∧ ¬ hits S after) ↔
+      ∃ b ∈ after, ∃ S : Finset (Fin n), S.card ≤ budget ∧
+        ∀ a ∈ before, ∃ r ∈ S, r ∈ a \ b) ∧
+    ((∀ S : Finset (Fin n), S.card ≤ before.length → hits S before → hits S after) ↔
+      ∀ b ∈ after, ∃ a ∈ before, a ⊆ b)
