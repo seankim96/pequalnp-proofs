@@ -52,6 +52,7 @@ FRONTIERS = {
     10: (88, '4a74945cac2ff58b33d897dc96aebaca25689bf75ab8d6993d30ce0b173f2e7d', 'Ten'),
     11: (89, '50a92158c454d5552e4c91595ac293a26d3c7d29958364816194f0d9ac914e98', 'Eleven'),
     13: (90, 'ac3ec96bb744700cae983a20fc2c90cb910a740562c6ac6035a8a02a1481b1d3', 'Thirteen'),
+    14: (91, '5556b60d0fabc6430b8e647afdc6d1c4c98e4ef3c64ef490807ab3df484a517e', 'Fourteen'),
 }
 
 
