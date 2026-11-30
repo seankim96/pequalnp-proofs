@@ -55,6 +55,7 @@ FRONTIERS = {
     14: (91, '5556b60d0fabc6430b8e647afdc6d1c4c98e4ef3c64ef490807ab3df484a517e', 'Fourteen'),
     15: (92, '4f6c0db5495d383db834e17b926a03592e66488983e2f5c6c9b4e04be61e179c', 'Fifteen'),
     16: (93, 'b43a179b157d25ab90d02a11c7603018142e9c01271d58efff03ed94425d380d', 'Sixteen'),
+    18: (94, '447c9cf2509e6f6cda7b1bf246bdd52dcb7c24c5afc0a72b8ad349082abf535c', 'Eighteen'),
 }
 
 
