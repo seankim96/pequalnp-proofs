@@ -7,7 +7,7 @@ import json
 from itertools import combinations
 from pathlib import Path
 
-from order3_case35_mask_three_profile_minimum import FRONTIERS, inclusion_minimal
+from order3_case35_mask_three_profile_minimum import FRONTIERS, frontier_path, inclusion_minimal
 from order3_case35_two_row_obstructions import NEG, POS, frontier, minimum_row_set, prefix_sources
 
 
@@ -38,7 +38,7 @@ def families(directory, branches):
     comparisons = 0
     for wire in branches:
         checkpoint, digest = ARCHIVES[wire]
-        archive = directory / f'case35-h19-{wire}-19-mask2-postmask-frontier-{checkpoint}.json.gz'
+        archive = frontier_path(directory, wire, checkpoint)
         left, right = frontier(archive, digest)
         donors = [*wires, wires[wire] | (wires[19] & guard)]
         outputs = [v for donor in donors for v in (donor, donor & guard)]

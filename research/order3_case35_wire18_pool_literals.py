@@ -1,4 +1,5 @@
-"""Match the wire-18 Lean pool cover to the guarded frontier and replay its OR floors."""
+"""Match the Lean pool cover to the guarded frontier and replay its OR floors."""
+import argparse
 import ast
 from concurrent.futures import ProcessPoolExecutor
 import gzip
@@ -9,20 +10,26 @@ from order3_case35_grouped_prefix_frontier import frontier, verify
 from order3_case35_h19_sixth_after_third import parent_pool, supply_test
 
 
-def replay():
+from order3_case35_mask_three_profile_minimum import FRONTIERS, frontier_path
+from order3_case35_masked_certificate_cover import minimum_cover
+
+
+def replay(wire=18):
     directory = Path(__file__).resolve().parent / 'results'
-    prefix = 'case35-h19-18-19-mask2'
-    left, right = frontier(directory / f'{prefix}-postmask-frontier-94.json.gz',
-                           '447c9cf2509e6f6cda7b1bf246bdd52dcb7c24c5afc0a72b8ad349082abf535c')
+    checkpoint, digest, name = FRONTIERS[wire]
+    path = frontier_path(directory, wire, checkpoint)
+    prefix = path.name.split('-postmask-frontier-')[0]
+    left, right = frontier(path, digest)
     targets = sorted(left | right)
     records = []
     for kind in ('grouped', 'weighted'):
-        with gzip.open(directory / f'{prefix}-{kind}-95.jsonl.gz', 'rt') as stream:
+        with gzip.open(directory / f'{prefix}-{kind}-{checkpoint + 1}.jsonl.gz', 'rt') as stream:
             records.extend(map(json.loads, stream))
     with ProcessPoolExecutor(max_workers=4) as workers:
         ranks = list(workers.map(verify, records, chunksize=4))
 
-    module = directory.parents[1] / 'lean/PEqualNP/Research/PlaneCase35WireEighteenIrredundantPools.lean'
+    label = 'MinimumPools' if wire == 20 else 'IrredundantPools'
+    module = directory.parents[1] / f'lean/PEqualNP/Research/PlaneCase35Wire{name}{label}.lean'
     source = module.read_text()
     def literal(name, type_name):
         return ast.literal_eval(source.split(f'let {name} : {type_name} := #', 1)[1].split(']', 1)[0] + ']')
@@ -31,13 +38,24 @@ def replay():
     base = parent_pool()
     for name, value in [('guard', base[32]), ('anchor', base[3] & base[15])]:
         assert int(source.split(f'let {name} : Nat := ', 1)[1].splitlines()[0], 16) == value
-    eligible = [supply_test([rank], 19, 18, 2) for rank in ranks]
+    point, partner = sorted((wire, 19))
+    mask = 1 if point == 19 else 2
+    eligible = [supply_test([rank], partner, point, mask) for rank in ranks]
     choices = [{j for j, test in enumerate(eligible) if test(t)} for t in targets]
-    assert all(choices) and all({j} in choices for j in range(len(ranks)))
-    print('products / necessary pools / minimum replayed OR floor', len(targets), len(ranks),
+    assert all(choices)
+    needed = minimum_cover(map(frozenset, choices))
+    if wire == 18:
+        assert len(needed) == len(ranks)
+    else:
+        deletions = [j for j in range(len(ranks)) if all(row - {j} for row in choices)]
+        assert len(needed) == 19 and deletions == [16]
+        print('zero-based individually dispensable pool indices', deletions)
+    print('products / necessary pools / minimum replayed OR floor', len(targets), len(needed),
           min(k for _, _, k in ranks))
     print('products served by just one pool', sum(len(c) == 1 for c in choices))
 
 
 if __name__ == '__main__':
-    replay()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--wire', type=int, choices=(18, 20), default=18)
+    replay(parser.parse_args().wire)

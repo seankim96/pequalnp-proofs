@@ -56,7 +56,13 @@ FRONTIERS = {
     15: (92, '4f6c0db5495d383db834e17b926a03592e66488983e2f5c6c9b4e04be61e179c', 'Fifteen'),
     16: (93, 'b43a179b157d25ab90d02a11c7603018142e9c01271d58efff03ed94425d380d', 'Sixteen'),
     18: (94, '447c9cf2509e6f6cda7b1bf246bdd52dcb7c24c5afc0a72b8ad349082abf535c', 'Eighteen'),
+    20: (95, '0175df02edbec119fdf54c61e5b76f6b3d56a42e59a2a284e7d48c9454f07945', 'Twenty'),
 }
+
+
+def frontier_path(directory, wire, checkpoint):
+    pair = f'{wire}-19-mask2' if wire < 19 else f'19-{wire}-mask1'
+    return directory / f'case35-h19-{pair}-postmask-frontier-{checkpoint}.json.gz'
 
 
 def verify_physical_dual(path, targets, wires, guard, selected):
@@ -162,7 +168,7 @@ def verify_fractional(path, clauses, masks):
 def main(wire=3, dual=None, critical=None, core_bound=None, fractional=None):
     research = Path(__file__).resolve().parent
     checkpoint, digest, name = FRONTIERS[wire]
-    path = research / f'results/case35-h19-{wire}-19-mask2-postmask-frontier-{checkpoint}.json.gz'
+    path = frontier_path(research / 'results', wire, checkpoint)
     left, right = frontier(path, digest)
     sources = prefix_sources()
     guard = sources[32]
