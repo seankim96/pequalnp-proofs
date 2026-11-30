@@ -200,11 +200,19 @@ def replay(path, branch_bound, extensions=None, solver=None):
     masks = set.union(*branches.values())
     minimal = inclusion_minimal(masks)
     theorem = cert.get('theorem', 'PlaneCase35SevenBranchProfileMinimum')
-    assert theorem in ('PlaneCase35SevenBranchProfileMinimum', 'PlaneCase35ElevenBranchTestBalance')
+    assert theorem in ('PlaneCase35SevenBranchProfileMinimum', 'PlaneCase35ElevenBranchTestBalance', 'PlaneCase35TwelveBranchTestBalance')
     module = Path(__file__).resolve().parents[1] / 'lean/PEqualNP/Research' / (theorem + '.lean')
     literal = module.read_text().split('let raw : List Nat := [', 1)[1].split(']', 1)[0]
     assert minimal == tuple(int(token.strip(), 16) for token in literal.split(','))
     print('branches / comparisons / distinct / minimal', len(branches), count, len(masks), len(minimal))
+    if 'extension' in cert:
+        step = cert['extension']
+        parent = [ms for wire, ms in branches.items() if wire != step['added_wire']]
+        previous = set(inclusion_minimal(set.union(*parent)))
+        singletons = {1 << r for r in step['required_rows']}
+        assert step['added_wire'] in branches and previous.isdisjoint(singletons)
+        assert set(minimal) == previous | singletons
+        print('additional singleton requirements', step['required_rows'])
     optimum = verify_minimum(cert, masks)
     total = count_suites(minimal, cert['forced'], optimum)
     if extensions is not None:
