@@ -1,0 +1,146 @@
+import Mathlib.Data.Finset.Card
+
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 8000000 in
+theorem PEqualNP.Research.PlaneCase35MaskTwentyProfileMinimum :
+    let raw : List Nat := [0x1,
+      0x4,
+      0x8,
+      0x10,
+      0x20,
+      0x40,
+      0x80,
+      0x200,
+      0x400,
+      0x800,
+      0x1000,
+      0x2000,
+      0x8000,
+      0x100000,
+      0x200000,
+      0x400000,
+      0x800000,
+      0x100000000,
+      0x200000000,
+      0x400000000,
+      0x800000000,
+      0x1000000000,
+      0x2000000000,
+      0x4000000000,
+      0x8000000000,
+      0x80000000000,
+      0x1000000000000,
+      0x2000000000000,
+      0x4000000000000,
+      0x8000000000000,
+      0x13000000,
+      0x83000000,
+      0x300004080000,
+      0x800f0000,
+      0x2000040f0000,
+      0x7800fe31f0000000030c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f1000000,
+      0x40000000008e00000000000000000000002111800000000010003e09d00000000001230000000000078812ebf460000000000000000000000012000000,
+      0x200000402000000000000000040000042000000000000000012afc000000000000001231fe427bb8f800000000000000000000000000000000012000000,
+      0x2000027c23a000000000000000000002207000000000000000209800000000000000082de0227a04f780000000000000000000000000000000011000000,
+      0x8000004000200000afd000000000000000000000110000000000000000200040000000000082c00000000007c792e2735e000000000000000000000011000000,
+      0x440380088080002800c000003380000201c000078003c0000ffc0000030000c000000f800000000000c7c00000001cf0000000000001e01f800000000080000000,
+      0x803c0000070001c00000001f800000001e000878003c001ff000000000000e0000e380000001c001c7000000000fc00000000007e07000000000000000000f0000,
+      0x7dc3b1e000000000000000000000000361d1f587c7c3d9e00ffce01f800000000000000000000000000000000000000000000000000000000000000000070f0000,
+      0x1e03ad68058403fa000034c2278f6402f9000002140402d0000001b908000000d84a0000000000000688800000012000000,
+      0x38007ec0007f800000000000007d6fa0003f6000000000000003f6dd0000000000000076fe90000000000000000000000000000000000000375240000011000000,
+      0x38007ec0007f800000000000007d6fa0003f6000000000000003f6dd0000000000000076fe90000000000000000000000000000000000000375240000012000000,
+      0xfc03f01fffff843f01ce0f187ffffcf000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000043000000,
+      0x1e03ad68058403fa000034c2278f6402f9000002140402d0000001b908000000d84a00000000000006888000000f0000000,
+      0x4c3b1a00000000000cf9000338bd09800000000000359a00ef4e00a80000000000000000000000000000000000014e3b46400000001a01302a0000000030f0000,
+      0x7fc3ffe0000000000000000000000003e1fff787ffc3ffe00fffffff80000000000000000000000000000000000000000000000000000000000000000007080000,
+      0x1e03ad7807fc03fe000034fe3f8f6402f9000002140402de000001bf0f800000d87be000000000000688f90000010000000,
+      0x7dc3b1e88080002800c000003380000361d1f587c7c3d9e00ffce01f830000c000000f800000000000c7c00000001cf0000000000001e01f800000000000000000,
+      0x7802fecd00ff803dc4000000547d6fa3a17f6005e8800000040bf6dd0550000000003176fe90000000d844200000000000000000000a4040375240000001000000,
+      0x7802fecd00ff803dc4000000547d6fa3a17f6005e8800000040bf6dd0550000000003176fe90000000d844200000000000000000000a4040375240000002000000,
+      0x7f42fec0b0ff800001502000547d6fa0017f60000002ea40040bf6dd000001f620003176fe9000000000000000002d1408000000000a4040375240000001000000,
+      0x7f42fec0b0ff800001502000547d6fa0017f60000002ea40040bf6dd000001f620003176fe9000000000000000002d1408000000000a4040375240000002000000]
+    let covers := fun (rows : Finset (Fin 520)) => ∀ m ∈ raw, ∃ r ∈ rows, Nat.testBit m r.val = true
+    (∃ rows : Finset (Fin 520), rows.card = 34 ∧ covers rows) ∧
+      ∀ rows : Finset (Fin 520), covers rows → 34 ≤ rows.card := by
+  intro raw covers
+  let masks : List Nat := [0x1,
+      0x26,
+      0x34,
+      0x8c,
+      0x92,
+      0x5a,
+      0x6a,
+      0xf0]
+  let hits := fun (rows : Finset (Fin 8)) (ms : List Nat) =>
+    ∀ m ∈ ms, ∃ r ∈ rows, Nat.testBit m r.val = true
+  have residualLower : ∀ rows : Finset (Fin 8), hits rows masks → 4 ≤ rows.card := by
+    let search : Nat → List Nat → Bool := Nat.rec (fun ms => ms.isEmpty)
+        (fun _ next ms => match ms with
+          | [] => true
+          | m :: _ => (List.range 8).any (fun r =>
+              m.testBit r && next (ms.filter fun t => !t.testBit r)))
+    have complete (k : Nat) (rows : Finset (Fin 8)) (ms : List Nat)
+        (budget : rows.card ≤ k) (covers : hits rows ms) : search k ms = true := by
+      induction k generalizing rows ms with
+      | zero =>
+        have empty : rows = ∅ := Finset.card_eq_zero.mp (by omega)
+        cases ms with
+        | nil => rfl
+        | cons m tail =>
+          obtain ⟨r, hr, _⟩ := covers m (by simp)
+          simp [empty] at hr
+      | succ k ih =>
+        cases ms with
+        | nil => rfl
+        | cons m tail =>
+          obtain ⟨r, hr, on⟩ := covers m (by simp)
+          apply List.any_eq_true.mpr
+          refine ⟨r.val, List.mem_range.mpr r.isLt, ?_⟩
+          simp only [on, Bool.true_and]
+          apply ih (rows.erase r)
+          · rw [Finset.card_erase_of_mem hr]
+            omega
+          · intro t ht
+            obtain ⟨mem, off⟩ := List.mem_filter.mp ht
+            obtain ⟨s, hs, yes⟩ := covers t mem
+            refine ⟨s, Finset.mem_erase.mpr ⟨?_, hs⟩, yes⟩
+            intro eq
+            subst s
+            simp [yes] at off
+    have exhausted : search 3 masks = false := by decide +kernel
+    intro rows covers
+    by_contra small
+    have := complete 3 rows masks (by omega) covers
+    simp [exhausted] at this
+  constructor
+  · refine ⟨{0, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15, 19, 20, 21, 22, 23, 28, 31, 32, 33, 34, 35, 36, 37, 38, 39, 43, 48, 49, 50, 51, 501}, ?_, ?_⟩ <;> decide +kernel
+  · intro rows cover
+    let forced : Finset (Fin 520) := {0, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15, 20, 21, 22, 23, 32, 33, 34, 35, 36, 37, 38, 39, 43, 48, 49, 50, 51}
+    have fixed : ∀ r ∈ forced, 2 ^ r.val ∈ raw := by decide +kernel
+    have sub : forced ⊆ rows := by
+      intro r hr
+      obtain ⟨s, hs, bit⟩ := cover _ (fixed r hr)
+      have eq : r = s := Fin.ext (by simpa [Nat.testBit_two_pow] using bit)
+      exact eq.symm ▸ hs
+    let assign := fun (r : Fin 520) => (⟨((0x9e49c000003ff24000004f34f24924f2492484938927cf3424924cfc992124992400480013f93ff2492492490992425004000248000000000004809a40004900801748100120000000049249248000000000000000101a2082492492484802012410000000000004924000000000000000012080092412492480484880db689209240249249249200200007488ffa209249040048000000000000000000000000002490000002492400000000000000000000000000000549025000000000000000000 : Nat) >>> (3*r.val)) % 8 % 8, Nat.mod_lt _ (by decide)⟩ : Fin 8)
+    let pairs : List (Nat × Nat) := [(0x300004080000, 0x1),
+      (0x7800fe31f0000000030c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f1000000, 0x26),
+      (0x83000000, 0x34),
+      (0x440380088080002800c000003380000201c000078003c0000ffc0000030000c000000f800000000000c7c00000001cf0000000000001e01f800000000080000000, 0x8c),
+      (0x40000000008e00000000000000000000002111800000000010003e09d00000000001230000000000078812ebf460000000000000000000000012000000, 0x92),
+      (0x200000402000000000000000040000042000000000000000012afc000000000000001231fe427bb8f800000000000000000000000000000000012000000, 0x5a),
+      (0x2000027c23a000000000000000000002207000000000000000209800000000000000082de0227a04f780000000000000000000000000000000011000000, 0x6a),
+      (0xfc03f01fffff843f01ce0f187ffffcf000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000043000000, 0xf0)]
+    have source : ∀ m ∈ masks, ∃ p ∈ pairs, p.2 = m ∧ p.1 ∈ raw := by decide +kernel
+    have translate : ∀ p ∈ pairs, ∀ r : Fin 520, Nat.testBit p.1 r.val = true →
+        r ∉ forced ∧ Nat.testBit p.2 (assign r).val = true := by decide +kernel
+    have lower := residualLower ((rows \ forced).image assign) (by
+      intro m hm
+      obtain ⟨p, hp, rfl, hraw⟩ := source m hm
+      obtain ⟨r, hr, on⟩ := cover _ hraw
+      obtain ⟨free, good⟩ := translate p hp r on
+      exact ⟨assign r, Finset.mem_image_of_mem assign (Finset.mem_sdiff.mpr ⟨hr, free⟩), good⟩)
+    have upper : ((rows \ forced).image assign).card ≤ (rows \ forced).card := Finset.card_image_le
+    rw [Finset.card_sdiff_of_subset sub] at upper
+    have size : forced.card = 30 := by decide +kernel
+    omega
