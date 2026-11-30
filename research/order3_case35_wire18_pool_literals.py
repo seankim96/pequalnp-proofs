@@ -28,7 +28,7 @@ def replay(wire=18):
     with ProcessPoolExecutor(max_workers=4) as workers:
         ranks = list(workers.map(verify, records, chunksize=4))
 
-    label = 'MinimumPools' if wire == 20 else 'IrredundantPools'
+    label = 'MinimumPools' if wire in (20, 24) else 'IrredundantPools'
     module = directory.parents[1] / f'lean/PEqualNP/Research/PlaneCase35Wire{name}{label}.lean'
     source = module.read_text()
     def literal(name, type_name):
@@ -48,7 +48,11 @@ def replay(wire=18):
         assert len(needed) == len(ranks)
     else:
         deletions = [j for j in range(len(ranks)) if all(row - {j} for row in choices)]
-        assert len(needed) == 19 and deletions == [16]
+        assert len(needed) == 19
+        expected_deletions = {20: [16], 24: [17, 19]}
+        assert deletions == expected_deletions[wire]
+        if wire == 24:
+            assert all(row - set(deletions) for row in choices)
         print('zero-based individually dispensable pool indices', deletions)
     print('products / necessary pools / minimum replayed OR floor', len(targets), len(needed),
           min(k for _, _, k in ranks))
@@ -57,5 +61,5 @@ def replay(wire=18):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--wire', type=int, choices=(18, 20), default=18)
+    parser.add_argument('--wire', type=int, choices=(18, 20, 24), default=18)
     replay(parser.parse_args().wire)

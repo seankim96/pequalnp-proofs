@@ -60,6 +60,7 @@ FRONTIERS = {
     21: (96, 'd10e3e15d8b54f2eca67346a86653a663c813a41a267db15ffee2f664f2bf910', 'TwentyOne'),
     22: (97, '3ed7d92b29efed6bff727d26851a0bd20d8997ce16455d6a1f57a97f486096e4', 'TwentyTwo'),
     23: (98, '778f007f3c6174262be4c7bd4859204f77f040c5345f82030c21f9b4b3e98ca0', 'TwentyThree'),
+    24: (99, '98bb346cca730f2f168168d799e7484c7866a55214821ede2b960fb8ae91897a', 'TwentyFour'),
 }
 
 
