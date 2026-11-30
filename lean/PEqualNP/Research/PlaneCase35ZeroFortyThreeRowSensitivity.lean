@@ -1,0 +1,120 @@
+import Mathlib.Data.Fintype.Pigeonhole
+
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 8000000 in
+theorem PEqualNP.Research.PlaneCase35ZeroFortyThreeRowSensitivity :
+    let raw : List Nat := [0x2,
+      0x10,
+      0x20,
+      0x40,
+      0x80,
+      0x2000,
+      0x4000,
+      0x8000,
+      0x20000,
+      0x40000,
+      0x100000,
+      0x200000,
+      0x400000,
+      0x800000,
+      0x8000000,
+      0x40000000,
+      0x80000000,
+      0x100000000,
+      0x200000000,
+      0x400000000,
+      0x4000000000,
+      0x8000000000,
+      0x20000000000,
+      0x40000000000,
+      0x400000000000,
+      0x800000000000,
+      0x2000000000000,
+      0x4000000000000,
+      0x8000000000000,
+      0x1200,
+      0x10200,
+      0x10000001,
+      0x10000200,
+      0x2000000001,
+      0x2000000200,
+      0x10000000200,
+      0x10000001000,
+      0x10010000000,
+      0x12000000000,
+      0x100010000000,
+      0x1000000000200,
+      0x1002000000000,
+      0x20c,
+      0x1000000000c,
+      0x100000000000c,
+      0x800074000000a000000000000000868003400000000000000003a000a0000000003c01f6e00000007de80000001bd0000000000000000000000000201,
+      0x4000200000aa80000000000000000800003510800000000010003a00800000000003e3c00000000007de92e2d148000000000000000000000000000201,
+      0x20000274010000000000000000000086a0500000000000000122a8000000000000003e3df6e27a88d200000000000000000000000000000000000000201,
+      0x1db0b0d83dc5502000543021000000000000000000000000006d5001f62000316208000400001800200000210400000000000a0040100000010000000000,
+      0x86a053510800b50000000000000000000000001e3df4607a80d278e90e2d049bd0000008014000000000000001000,
+      0x86a053510800b50000000000000000000000001e3df4607a80d278e90e2d049bd0000008014000000000010000000,
+      0x86a053510800b50000000000000000000000001e3df4607a80d278e90e2d049bd0000008014000000002000000000,
+      0xb97430d5377f98050400201d000d60a13a11600000000000000000004840001420a300160690000000000000000000000000000000000000000000010000000000,
+      0xb97430d5377f98050400201d000d60a13a11600000000000000000004840001420a300160690000000000000000000000000000000000000000001000000000000,
+      0x86a053510800b50000000000000000000000001e3df4607a80d278e90e2d049bd000000801400000000000000000c,
+      0x4742801db0ffd83dc5502000540d60a3a140020028002200000000006d5001f62000311606900400001800200000210400000000000a0040000001010000010001,
+      0x880804038c1f000007ff00f00000000000000000000000000273001e200007fe0f8000400003801f00000230c03800000000f3febf81f80000000000200,
+      0x1bdf8b6f5851fa8bac0d000e800000000000000000000000003f3abb428a1f5400d202040028280080005003000100000014001500001000000000000200,
+      0x7f42d65db0b0d83dc550200054302103a176220028002200000100406d5001f62000316208000400001800200000210400000000000a0040100000000000000001,
+      0x7f42d65db0b0d83dc550200054302103a176220028002200000100406d5001f62000316208000400001800200000210400000000000a0040100001000000000008,
+      0xb8347ec0077f8000000001fd007d6fa01a3f600000000000000316c00000000001bf0076fe9000000000000000000000000000681d000000301200000000000201,
+      0xf836fecd07ff803dc40001fd547d6fa3bb7f600028000000000316c00550000001bf3176fe9000000018002000000000000000681d0a0040301200000000000001,
+      0xf836fecd07ff803dc40001fd547d6fa3bb7f600028000000000316c00550000001bf3176fe9000000018002000000000000000681d0a0040301200010000000000,
+      0xf836fecd07ff803dc40001fd547d6fa3bb7f600028000000000316c00550000001bf3176fe9000000018002000000000000000681d0a0040301201000000000000,
+      0xff76fec0b7ff8000015021fd547d6fa01b7f600000002200000316c0000001f621bf3176fe9000000000000000002104000000681d0a0040301200000000000001,
+      0xff76fec0b7ff8000015021fd547d6fa01b7f600000002200000316c0000001f621bf3176fe9000000000000000002104000000681d0a0040301200010000000000,
+      0xff76fec0b7ff8000015021fd547d6fa01b7f600000002200000316c0000001f621bf3176fe9000000000000000002104000000681d0a0040301201000000000000]
+    let covers := fun (rows : Finset (Fin 520)) => ∀ m ∈ raw, ∃ r ∈ rows, Nat.testBit m r.val = true
+    ((∃ rows : Finset (Fin 520), rows.card = 35 ∧ covers rows) ∧
+      ∀ rows : Finset (Fin 520), covers rows → 35 ≤ rows.card) ∧
+    ((∃ rows : Finset (Fin 520), 9 ∉ rows ∧ rows.card = 38 ∧ covers rows) ∧
+      ∀ rows : Finset (Fin 520), 9 ∉ rows → covers rows → 38 ≤ rows.card) := by
+  intro raw covers
+  have lower (k : Nat) (block : Fin k → Nat) (rows : Finset (Fin 520))
+      (cover : covers rows) (member : ∀ i, block i ∈ raw)
+      (off : ∀ i j : Fin k, i ≠ j → ∀ r ∈ rows, ((block i) &&& (block j)).testBit r.val = false) :
+      k ≤ rows.card := by
+    have hit (i : Fin k) := cover _ (member i)
+    choose f inside on using hit
+    let g (i : Fin k) : rows := ⟨f i, inside i⟩
+    have inj : Function.Injective g := by
+      intro i j h
+      by_contra ne
+      have same : f i = f j := congrArg Subtype.val h
+      have both : (block i &&& block j).testBit (f i).val = true := by
+        simp only [Nat.testBit_and, Bool.and_eq_true]
+        exact ⟨on i, same ▸ on j⟩
+      exact Bool.noConfusion ((off i j ne (f i) (inside i)).symm.trans both)
+    simpa using Fintype.card_le_of_injective g inj
+  constructor
+  · constructor
+    · refine ⟨{0, 1, 4, 5, 6, 7, 9, 13, 14, 15, 17, 18, 20, 21, 22, 23, 27, 28, 30, 31, 32, 33, 34, 38, 39, 40, 41, 42, 46, 47, 48, 49, 50, 51, 213}, ?_, ?_⟩ <;> decide +kernel
+    · intro rows cover
+      let indices : List Nat := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 33, 39, 43, 49, 53]
+      let block (i : Fin 35) := raw[indices[i.val]!]!
+      have disjoint : ∀ i j : Fin 35, i ≠ j → block i &&& block j = 0 := by decide +kernel
+      apply lower 35 block rows cover (by decide +kernel)
+      intro i j ne r hr
+      simp [disjoint i j ne]
+  · constructor
+    · refine ⟨{0, 1, 3, 4, 5, 6, 7, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 27, 28, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 46, 47, 48, 49, 50, 51, 289}, ?_, ?_, ?_⟩ <;> decide +kernel
+    · intro rows avoid cover
+      let indices : List Nat := [0, 1, 2, 3, 4, 29, 5, 6, 7, 30, 8, 9, 10, 11, 12, 13, 14, 32, 15, 16, 17, 18, 19, 34, 20, 21, 35, 22, 23, 24, 25, 40, 26, 27, 28, 42, 45, 56]
+      let block (i : Fin 38) := raw[indices[i.val]!]!
+      have shared : ∀ i j : Fin 38, i ≠ j →
+          block i &&& block j = 0 ∨ block i &&& block j = 2 ^ 9 := by decide +kernel
+      apply lower 38 block rows cover (by decide +kernel)
+      intro i j ne r hr
+      rcases shared i j ne with zero | nine
+      · simp [zero]
+      · have different : 9 ≠ r.val := by
+          intro eq
+          have loc : r = 9 := Fin.ext (by change r.val = 9; exact eq.symm)
+          exact avoid (loc ▸ hr)
+        rw [nine, Nat.testBit_two_pow]; exact decide_eq_false different
