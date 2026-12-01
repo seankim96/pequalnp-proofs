@@ -1,5 +1,6 @@
-"""Emit a Lean signed-dominance certificate for the checkpoint-125 OR(11,43) frontier."""
+"""Emit a Lean signed-dominance certificate for a verified case-35 frontier."""
 from collections import Counter, defaultdict
+import argparse
 import gzip
 import json
 import re
@@ -9,8 +10,12 @@ from order3_case35_grouped_prefix_frontier import frontier, verify
 from order3_case35_h19_zero_twelve_certificates import BASE, POS
 
 ROOT = Path(__file__).resolve().parent
-STEM = 'case35-h19-11-43-mask0'
-NAME = 'PlaneCase35Eleven43SignedWitnesses'
+CASES = {
+    126: ('11-43', 'PlaneCase35Eleven43SignedWitnesses',
+          '116279d37d1e008fd80ae55b27a9ba78e57b76659de15788d4e62af7aea5f3ab'),
+    127: ('13-36', 'PlaneCase35Thirteen36SignedCover',
+          '410c52d6e3cf3ecf8cb7cee505fecbfb069fb9ae6d27f28ac6d0baa5b1f84ed3'),
+}
 
 
 def supplies(donor, target, guard):
@@ -56,12 +61,13 @@ def replay_source(source, products, ranks):
         raise ValueError('serialized products differ from the inherited frontier')
 
 
-def main():
+def main(checkpoint):
+    pair, name, digest = CASES[checkpoint]
+    stem = 'case35-h19-' + pair + '-mask0'
     output = ROOT / 'results'
-    left, right = frontier(output / (STEM+'-postmask-frontier-125.json.gz'),
-                           '116279d37d1e008fd80ae55b27a9ba78e57b76659de15788d4e62af7aea5f3ab')
+    left, right = frontier(output / f'{stem}-postmask-frontier-{checkpoint-1}.json.gz', digest)
     records = [verify(json.loads(line)) for mode in ('grouped', 'weighted')
-               for line in gzip.open(output / f'{STEM}-{mode}-126.jsonl.gz')]
+               for line in gzip.open(output / f'{stem}-{mode}-{checkpoint}.jsonl.gz')]
     first, guard = BASE[3] & BASE[15], BASE[32]
     def hit(a, b, t):
         return supplies(a, t, guard) or supplies(b, t, guard)
@@ -89,16 +95,47 @@ def main():
          'fun a b p => dom a p || dom (a &&& guard) p || dom b p || dom (b &&& guard) p')]
     prop = """∀ row ∈ blocks, 20 ≤ row.2.2.1 ∧ hit row.1 row.2.1 first = true ∧
       ∀ p ∈ row.2.2.2, hit row.1 row.2.1 p = true"""
+    proof = '  decide'
+    if checkpoint == 127:
+        definitions.append(('choices', 'Nat → Nat → List Nat',
+                            'fun a b => [a, a &&& guard, b, b &&& guard]'))
+        prop += """
+  ∧ ∀ F : Nat → Nat → Prop,
+        (∀ x y a b, dom x a = true → dom y b = true → F x y → F a b) →
+        (∀ x ∈ choices row.1 row.2.1, ∀ y ∈ choices row.1 row.2.1, F x y) →
+        F first p"""
+        # The two targets share one certified pool; their mask choices may differ.
+        proof = """  have table : ∀ row ∈ blocks, 20 ≤ row.2.2.1 ∧ hit row.1 row.2.1 first = true ∧
+      ∀ p ∈ row.2.2.2, hit row.1 row.2.1 p = true := by decide
+  have selectWire (a b t : Nat) (h : hit a b t = true) :
+      ∃ x ∈ choices a b, dom x t = true := by
+    simp only [hit, Bool.or_eq_true] at h
+    rcases h with ((h | h) | h) | h
+    · exact ⟨a, by simp [choices], h⟩
+    · exact ⟨a &&& guard, by simp [choices], h⟩
+    · exact ⟨b, by simp [choices], h⟩
+    · exact ⟨b &&& guard, by simp [choices], h⟩
+  intro row hr
+  obtain ⟨cost, anchor, products⟩ := table row hr
+  refine ⟨cost, anchor, ?_⟩
+  intro p hp
+  refine ⟨products p hp, ?_⟩
+  intro F transfer allPairs
+  obtain ⟨x, hx, dx⟩ := selectWire _ _ _ anchor
+  obtain ⟨y, hy, dy⟩ := selectWire _ _ _ (products p hp)
+  exact transfer x y first p dx dy (allPairs x hx y hy)"""
     statement = ''.join(f'let {n} : {t} := {v}\n' for n,t,v in definitions) + prop+'\n'
     source = 'import Init\n\nnamespace PEqualNP.Research\n\n'
     source += ''.join(f'private def {n} : {t} := {v}\n\n' for n,t,v in definitions)
-    source += f'set_option maxRecDepth 8000 in\nset_option maxHeartbeats 8000000 in\ntheorem {NAME} :\n    {prop} := by\n  decide\n\nend PEqualNP.Research\n'
+    source += f'set_option maxRecDepth 8000 in\nset_option maxHeartbeats 8000000 in\ntheorem {name} :\n    {prop} := by\n{proof}\n\nend PEqualNP.Research\n'
     replay_source(source, left | right, set(records))
-    (ROOT / 'statements' / (NAME+'.txt')).write_text(statement)
-    (ROOT.parent / 'lean/PEqualNP/Research' / (NAME+'.lean')).write_text(source)
+    (ROOT / 'statements' / (name+'.txt')).write_text(statement)
+    (ROOT.parent / 'lean/PEqualNP/Research' / (name+'.lean')).write_text(source)
     print('independent / dependent / distinct',len(left),len(right),sum(hist.values()))
     print('source records / selected records / product floors',len(records),len(groups),sorted(hist.items()))
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--checkpoint', choices=sorted(CASES), default=126, type=int)
+    main(parser.parse_args().checkpoint)
