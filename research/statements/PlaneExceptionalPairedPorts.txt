@@ -1,0 +1,9 @@
+∀ {n : Nat} (R : Fin n → Fin n → Bool) (w : Fin n → Nat)
+      (live : Finset (Fin n)) (u v : Fin n), u ∈ live → v ∈ live →
+      u ≠ v → R u v = true → (∀ x, R x x = false) → (∀ x y, R x y = R y x) →
+      let fits := fun (S : Finset (Fin n)) =>
+        ∀ x ∈ S, ∀ y ∈ S, ∀ z ∈ S, R x y = true → R x z = true → y = z
+      let rest := live.filter (fun x => x ≠ u ∧ x ≠ v ∧ R u x = false ∧ R v x = false)
+      ∀ q : Nat,
+      (∃ S ⊆ live, u ∈ S ∧ v ∈ S ∧ fits S ∧ (∑ x ∈ S, w x) = q) ↔
+      (∃ T ⊆ rest, fits T ∧ w u + (w v + ∑ x ∈ T, w x) = q)
