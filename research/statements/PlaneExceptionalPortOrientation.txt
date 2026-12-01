@@ -1,0 +1,7 @@
+∀ {n : Nat} (R : Fin n → Fin n → Bool) (S : Finset (Fin n)),
+    (∀ x, R x x = false) → (∀ x y, R x y = R y x) →
+    (∀ x ∈ S, ∀ y ∈ S, ∀ z ∈ S, R x y = true → R x z = true → y = z) →
+    ∃ side : Fin n → Bool,
+      (∀ x ∈ S, side x = true ↔ ∃ y ∈ S, y < x ∧ R x y = true) ∧
+      (∀ x ∈ S, ∀ y ∈ S, R x y = true → side x ≠ side y) ∧
+      (∀ x ∈ S, side x = true → ∃! y, y ∈ S ∧ side y = false ∧ R x y = true)
