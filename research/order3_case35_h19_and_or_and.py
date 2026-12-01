@@ -14,7 +14,7 @@ from order3_case35_h19_operand_traces import exceptional_limit, min_or_weight
 from order3_case35_h19_or4_44 import prune_sources
 from order3_case35_point_seven_or_order import guard_unions
 from order3_case35_star_packings import ROOT
-from order3_case35_star_preloads import dominates, eight_paid_floor
+from order3_case35_star_preloads import dominates, eight_paid_stats
 from order3_case35_two_or_preloads import clique
 
 
@@ -26,17 +26,18 @@ def repeated_weight(k):
     return max(k*t - sum(n*max(0,t-w) for w,n in histogram.items()) for t in range(7))
 
 
-def check_record(record):
+def check_record(record, *, with_profile=False):
     a, p, cert, extra = record
     q = prune_sources([*parent_pool(), a, p])
     tests, off = cert["packs"], cert["guard"]
     rows = [j for j, _ in tests]
     if extra is None:
-        floor = eight_paid_floor(q[:-1],q[-1],rows,off,dict(tests),unique_paid_outputs=True)
+        k, width, _, _, weight, floor = eight_paid_stats(q[:-1],q[-1],rows,off,dict(tests),unique_paid_outputs=True)
     else:
         fibers, blocked, limit = extra
         if len(rows)>128 and limit<=4:
-            floor = replay_bound(q,cert,fibers)[-1]
+            k, width, _, _, bounds, _, floor = replay_bound(q,cert,fibers)
+            weight = 2 * min(bounds)
         else:
             graph = witness_graph(q)
             clique(graph,rows)
@@ -63,6 +64,11 @@ def check_record(record):
             floor = (width+weight+k-1)//k-1
     if floor<=19:
         raise ValueError("two preloaded columns could still fit nineteen ORs")
+    if with_profile:
+        if floor != (width + weight - 1) // k:
+            raise ValueError("profile disagrees with cost replay")
+        max_width = max(len(flags) for _, flags in tests)
+        return a, p, floor, k, width, weight, max_width
     return a,p,floor
 
 
