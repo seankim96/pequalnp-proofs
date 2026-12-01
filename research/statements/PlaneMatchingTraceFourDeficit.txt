@@ -1,0 +1,10 @@
+let live := fun (c w : Nat) =>
+      (c < 1 ∨ w.testBit 2 = false ∨ w.testBit 0 = true) ∧
+      (c < 2 ∨ w.testBit 3 = false ∨ w.testBit 1 = true)
+    let mask := fun (c d : Nat) =>
+      (if c = 0 then 255 else if c = 1 then 251 else 243) &&&
+        (if d < 8 then 255 - 2 ^ d else 255)
+    ∀ {k : Nat} (c : Fin 3) (d : Fin 9) (f : Fin k → Fin 256),
+      Function.Injective f → (∀ i, live c.val (f i).val) →
+      4 * k ≤ (∑ i, ∑ j : Fin 8, (((f i).val &&& mask c.val d.val).testBit j.val).toNat) +
+        (if d.val = 8 then 140 else 216)
