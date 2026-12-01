@@ -1,0 +1,8 @@
+let valid := fun (exempt : Bool) (w : Fin 256) =>
+      exempt = false ∨ w.val.testBit 2 = false ∨ w.val.testBit 0 = true
+    let charge := fun (exempt : Bool) (w : Fin 256) =>
+      ∑ j : Fin 8, ((w.val &&& (if exempt then 250 else 255)).testBit j.val).toNat
+    ∀ (exempt : Bool) (k : Nat),
+      (if exempt then 126 else 93) ≤ k → k ≤ (if exempt then 171 else 163) →
+      ∃ S : Finset (Fin 256), S.card = k ∧ (∀ w ∈ S, valid exempt w) ∧
+        (∑ w ∈ S, charge exempt w) + (if exempt then 216 else 140) = 4 * k
