@@ -1,0 +1,5 @@
+∀ (b t need : Nat) (hi lo : List Nat)
+    (_large : ∀ c ∈ hi, b + t ≤ c) (_small : ∀ c ∈ lo, c ≤ b + t),
+    (∃ ds : List Nat, List.Forall₂ (· ≤ ·) ds (hi ++ lo) ∧
+      (ds.filter (fun d => decide (b < d))).length ≤ hi.length ∧ need ≤ ds.sum) ↔
+    need ≤ hi.sum + (lo.map (fun c => min c b)).sum
