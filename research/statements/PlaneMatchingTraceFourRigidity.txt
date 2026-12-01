@@ -1,0 +1,10 @@
+let live := fun (e : Bool) (w : Fin 256) =>
+      e = false ∨ w.val.testBit 2 = false ∨ w.val.testBit 0 = true
+    let weight := fun (e : Bool) (w : Fin 256) =>
+      ∑ j : Fin 8, ((w.val &&& (if e then 250 else 255)).testBit j.val).toNat
+    ∀ (e : Bool) (S : Finset (Fin 256)), (∀ w ∈ S, live e w) →
+      ((∑ w ∈ S, weight e w) + (if e then 216 else 140) =
+        4 * S.card + (∑ w ∈ S, (weight e w - 4)) +
+          ∑ w ∈ (Finset.univ.filter (live e) \ S), (4 - weight e w)) ∧
+      (((∑ w ∈ S, weight e w) + (if e then 216 else 140) = 4 * S.card) ↔
+        (∀ w ∈ S, weight e w ≤ 4) ∧ (∀ w, live e w → weight e w < 4 → w ∈ S))
