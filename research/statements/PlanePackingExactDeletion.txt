@@ -1,0 +1,9 @@
+∀ {n : Nat} (R : Fin n → Fin n → Prop) (w : Fin n → Nat)
+      (live : Finset (Fin n)) (v : Fin n), v ∈ live →
+      let rest := live.erase v
+      let fits := fun (S : Finset (Fin n)) => ∀ a ∈ S, ∀ b ∈ S, a ≠ b → R a b
+      let has := fun (P : Finset (Fin n)) (k z : Nat) =>
+        ∃ S ⊆ P, fits S ∧ S.card = k ∧ (∑ a ∈ S, w a) = z
+      (∀ k z, has live k z ↔ has rest k z) ↔
+        (∀ S ⊆ rest, fits S → (∀ a ∈ S, R v a ∧ R a v) →
+          has rest (S.card + 1) (w v + ∑ a ∈ S, w a))
