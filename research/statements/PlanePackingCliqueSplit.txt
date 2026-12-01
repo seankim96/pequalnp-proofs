@@ -1,0 +1,9 @@
+∀ {n : Nat} (edge : Fin n → Fin n → Bool) (width : Fin n → Nat)
+      (live : Finset (Fin n)) (v : Fin n) (budget : Nat), v ∈ live →
+      let fits := fun (S : Finset (Fin n)) =>
+        ∀ a ∈ S, ∀ b ∈ S, a ≠ b → edge a b = true
+      let rest := live.erase v
+      let adjacent := rest.filter (fun u => edge v u && edge u v)
+      (∀ S ⊆ live, fits S → (∑ u ∈ S, width u) ≤ budget) ↔
+        (∀ S ⊆ rest, fits S → (∑ u ∈ S, width u) ≤ budget) ∧
+        (∀ S ⊆ adjacent, fits S → width v + (∑ u ∈ S, width u) ≤ budget)
