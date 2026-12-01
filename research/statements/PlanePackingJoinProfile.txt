@@ -1,0 +1,8 @@
+∀ {n : Nat} (R : Fin n → Fin n → Prop) (w : Fin n → Nat)
+      (A B : Finset (Fin n)), Disjoint A B →
+      (∀ a ∈ A, ∀ b ∈ B, R a b ∧ R b a) →
+      let clique := fun (S : Finset (Fin n)) => ∀ a ∈ S, ∀ b ∈ S, a ≠ b → R a b
+      ∀ k z : Nat,
+      (∃ S ⊆ A ∪ B, clique S ∧ S.card = k ∧ (∑ a ∈ S, w a) = z) ↔
+      ∃ X ⊆ A, ∃ Y ⊆ B, clique X ∧ clique Y ∧ X.card + Y.card = k ∧
+        (∑ a ∈ X, w a) + (∑ a ∈ Y, w a) = z
