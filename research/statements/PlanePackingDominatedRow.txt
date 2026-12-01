@@ -1,0 +1,8 @@
+∀ {n : Nat} (R : Fin n → Fin n → Prop) (sym : ∀ a b, R a b → R b a)
+      (w : Fin n → Nat) (live : Finset (Fin n)) (u v : Fin n),
+      u ≠ v → v ∈ live → ¬ R u v → w u ≤ w v →
+      (∀ x ∈ live, R u x → R v x) →
+      ∀ S ⊆ live, (∀ a ∈ S, ∀ b ∈ S, a ≠ b → R a b) →
+      ∃ T ⊆ live.erase u, T.card = S.card ∧
+        (∑ a ∈ S, w a) ≤ (∑ a ∈ T, w a) ∧
+        (∀ a ∈ T, ∀ b ∈ T, a ≠ b → R a b)
