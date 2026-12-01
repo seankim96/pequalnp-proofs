@@ -1,0 +1,7 @@
+∀ {k m : Nat} (color : Fin k → Fin m) (width : Fin k → Nat)
+      (cap : Fin m → Nat) (t : Nat), Function.Injective color →
+      (∀ i, width i ≤ cap (color i)) →
+      let unused := Finset.univ \ Finset.univ.image color
+      (∑ i, width i) + (∑ i, (cap (color i) - width i)) +
+        (∑ i, (t - cap (color i))) + (∑ c ∈ unused, (cap c - t)) =
+        k * t + ∑ c, (cap c - t)
