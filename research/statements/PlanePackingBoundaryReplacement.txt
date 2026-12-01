@@ -1,0 +1,11 @@
+∀ {n : Nat} (R : Fin n → Fin n → Prop) (w : Fin n → Nat)
+      (A E K : Finset (Fin n)), Disjoint A E → K ⊆ A →
+      let fits := fun (S : Finset (Fin n)) => ∀ a ∈ S, ∀ b ∈ S, a ≠ b → R a b
+      let cross := fun (X Y : Finset (Fin n)) =>
+        ∀ x ∈ X, ∀ y ∈ Y, R x y ∧ R y x
+      (∀ X ⊆ A, ∀ Y ⊆ E, fits X → fits Y → cross X Y →
+        ∃ Z ⊆ K, fits Z ∧ cross Z Y ∧ Z.card = X.card ∧
+          (∑ z ∈ Z, w z) = ∑ x ∈ X, w x) →
+      ∀ S ⊆ A ∪ E, fits S →
+        ∃ T ⊆ K ∪ E, fits T ∧ T ∩ E = S ∩ E ∧ T.card = S.card ∧
+          (∑ t ∈ T, w t) = ∑ s ∈ S, w s
