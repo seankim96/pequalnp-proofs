@@ -1,0 +1,8 @@
+∀
+    (C : PEqualNP.CircuitLowerBounds.Circuit) (mono : PEqualNP.MetaComplexity.Monotone2 C)
+    (src dst : Nat → List Bool) (positive : Nat → Bool)
+    (ordered : ∀ i, if positive i then List.Forall₂ (· ≤ ·) (src i) (dst i)
+                         else List.Forall₂ (· ≤ ·) (dst i) (src i)),
+    (∀ i j, if positive i then (C.wires (src i)).getD j false ≤ (C.wires (dst i)).getD j false
+            else (C.wires (dst i)).getD j false ≤ (C.wires (src i)).getD j false) ∧
+    ((∀ i, C.eval (src i) = positive i) → ∀ i, C.eval (dst i) = positive i)
