@@ -12,6 +12,8 @@ from order3_case35_h19_zero_twelve_certificates import BASE, POS
 
 ROOT = Path(__file__).resolve().parent
 CASES = {
+    134: ('14-42', 'PlaneCase35Fourteen42MaskedWitnesses',
+          '81391152a1465b6e3b8c57ad18ec7a15627ff25236ede20217e3b3481eecaf4b'),
     126: ('11-43', 'PlaneCase35Eleven43SignedWitnesses',
           '116279d37d1e008fd80ae55b27a9ba78e57b76659de15788d4e62af7aea5f3ab'),
     127: ('13-36', 'PlaneCase35Thirteen36SignedCover',
@@ -70,7 +72,7 @@ def replay_source(source, products, ranks, uniform=False):
         raise ValueError('serialized products differ from the inherited frontier')
 
 
-def uniform_groups(products, records, first, guard):
+def uniform_groups(products, records, first, guard, *, verify_private=False):
     """Minimize the number of fixed pool/read choices at the best available floors."""
     def dominates(x, t):
         return (x & t & POS) == (t & POS) and (x >> 52) == ((x & t) >> 52)
@@ -89,6 +91,17 @@ def uniform_groups(products, records, first, guard):
                         clauses[t].clear()
                     clauses[t].add(4 * i + j)
     selected = set(minimum_cover(map(frozenset, clauses.values())))
+    if verify_private:
+        # A private product forces its record even when any of its reads may be used.
+        private = {}
+        for j, target in enumerate(sorted(products)):
+            eligible = {wire // 4 for wire in clauses[target]}
+            if len(eligible) == 1:
+                private.setdefault(next(iter(eligible)), j)
+        if len(private) != len(records) or len(selected) != len(private):
+            raise ValueError('private products do not certify the reported minimum')
+        print('private product positions (sorted frontier, one per record)',
+              [private[i] for i in range(len(records))])
     grouped = defaultdict(list)
     for t in sorted(products):
         grouped[min(selected & clauses[t])].append(t)
@@ -99,7 +112,7 @@ def uniform_groups(products, records, first, guard):
 
 def main(checkpoint):
     pair, name, digest = CASES[checkpoint]
-    stem = 'case35-h19-' + pair + '-mask0'
+    stem = 'case35-h19-' + pair + ('-mask1' if checkpoint == 134 else '-mask0')
     output = ROOT / 'results'
     left, right = frontier(output / f'{stem}-postmask-frontier-{checkpoint-1}.json.gz', digest)
     modes = ['grouped', 'weighted']
@@ -111,8 +124,9 @@ def main(checkpoint):
     def hit(a, b, t):
         return supplies(a, t, guard) or supplies(b, t, guard)
 
-    if checkpoint == 128:
-        assignments = uniform_groups(left | right, records, first, guard)
+    if checkpoint in (128, 134):
+        assignments = uniform_groups(left | right, records, first, guard,
+                                     verify_private=checkpoint == 134)
     else:
         groups = defaultdict(list)
         for product in sorted(left | right):
@@ -167,7 +181,7 @@ def main(checkpoint):
   obtain ⟨x, hx, dx⟩ := selectWire _ _ _ anchor
   obtain ⟨y, hy, dy⟩ := selectWire _ _ _ (products p hp)
   exact transfer x y first p dx dy (allPairs x hx y hy)"""
-    if checkpoint == 128:
+    if checkpoint in (128, 134):
         definitions = [item for item in definitions if item[0] != 'hit']
         definitions.append(('choices', 'Nat → Nat → List Nat',
                             'fun a b => [a, a &&& guard, b, b &&& guard]'))
@@ -177,19 +191,52 @@ def main(checkpoint):
         ∀ F : Nat → Nat → Prop,
           (∀ u v a b, dom u a = true → dom v b = true → F u v → F a b) →
           F x y → ∀ p ∈ row.2.2.2, F first p"""
-        proof = """  have finiteCover : ∀ row ∈ blocks, 20 ≤ row.2.2.1 ∧
+        finite_proof = """  have finiteCover : ∀ row ∈ blocks, 20 ≤ row.2.2.1 ∧
       ∃ x ∈ choices row.1 row.2.1, ∃ y ∈ choices row.1 row.2.1,
         dom x first = true ∧ ∀ p ∈ row.2.2.2, dom y p = true := by decide
-  intro row hr
+"""
+        proof = finite_proof + """  intro row hr
   obtain ⟨cost, x, hx, y, hy, anchor, products⟩ := finiteCover row hr
   refine ⟨cost, x, hx, y, hy, anchor, products, ?_⟩
   intro F transfer h p hp
   exact transfer x y first p anchor (products p hp) h"""
+    extra_source = ''
+    if checkpoint == 134:
+        extra_source = """private theorem pointwise (x y i : Nat) (h : dom x y = true) :
+    if i < 52 then y.testBit i ≤ x.testBit i else x.testBit i ≤ y.testBit i := by
+  simp only [dom, Bool.and_eq_true, beq_iff_eq] at h
+  split
+  next small =>
+    have eq := congrArg (fun z : Nat => z.testBit i) h.1
+    change ((x &&& y &&& (2^52-1)).testBit i) = ((y &&& (2^52-1)).testBit i) at eq
+    simp only [Nat.testBit_and, Nat.testBit_two_pow_sub_one, decide_eq_true small, Bool.and_true] at eq
+    cases hx : x.testBit i <;> cases hy : y.testBit i <;> simp_all
+  next large =>
+    have eq := congrArg (fun z : Nat => z.testBit (i-52)) h.2
+    have idx : 52 + (i-52) = i := by omega
+    simp [Nat.testBit_shiftRight, Nat.testBit_and, idx] at eq
+    cases hx : x.testBit i <;> cases hy : y.testBit i <;> simp_all
+"""
+        prop = """∀ row ∈ blocks, 20 ≤ row.2.2.1 ∧
+      ∃ x ∈ choices row.1 row.2.1, ∃ y ∈ choices row.1 row.2.1,
+        ∀ p ∈ row.2.2.2, ∀ i : Nat, ∀ f : Bool → Bool → Bool,
+          (∀ a b c d, a ≤ c → b ≤ d → f a b ≤ f c d) →
+          if i < 52 then f (first.testBit i) (p.testBit i) ≤ f (x.testBit i) (y.testBit i)
+          else f (x.testBit i) (y.testBit i) ≤ f (first.testBit i) (p.testBit i)"""
+        proof = finite_proof + """  intro row hr
+  obtain ⟨cost, x, hx, y, hy, ax, products⟩ := finiteCover row hr
+  refine ⟨cost, x, hx, y, hy, ?_⟩
+  intro p hp i f mono
+  have a := pointwise x first i ax
+  have b := pointwise y p i (products p hp)
+  by_cases small : i < 52 <;> simp only [small, if_true, if_false] at a b ⊢ <;>
+    exact mono _ _ _ _ a b"""
     statement = ''.join(f'let {n} : {t} := {v}\n' for n,t,v in definitions) + prop+'\n'
     source = 'import Init\n\nnamespace PEqualNP.Research\n\n'
     source += ''.join(f'private def {n} : {t} := {v}\n\n' for n,t,v in definitions)
+    source += extra_source
     source += f'set_option maxRecDepth 8000 in\nset_option maxHeartbeats 8000000 in\ntheorem {name} :\n    {prop} := by\n{proof}\n\nend PEqualNP.Research\n'
-    replay_source(source, left | right, set(records), uniform=checkpoint == 128)
+    replay_source(source, left | right, set(records), uniform=checkpoint in (128, 134))
     (ROOT / 'statements' / (name+'.txt')).write_text(statement)
     (ROOT.parent / 'lean/PEqualNP/Research' / (name+'.lean')).write_text(source)
     print('independent / dependent / distinct',len(left),len(right),sum(hist.values()))
