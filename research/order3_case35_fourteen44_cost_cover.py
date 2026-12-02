@@ -48,6 +48,11 @@ def main(masked=False, fifteen42=False, fifteen43=False, fifteen44=False):
         digest = 'd25e36ef58718de1add14cafb97765d291678d36a58e6f8fec8112fe7a03e761'
         session = 144
         name = 'PlaneCase35Fifteen44CostBudget'
+    if fifteen44 and masked:
+        stem = 'case35-h19-15-44-mask1'
+        digest = '20063dfabdb85a12716365fa916b6c175067fefbae450cb2f781a87250edd728'
+        session = 146
+        name = 'PlaneCase35Fifteen44MaskedLoss'
     results = ROOT / 'results'
     independent, dependent = frontier(results / (stem + f'-postmask-frontier-{session-1}.json.gz'), digest)
     products = independent | dependent
@@ -67,7 +72,7 @@ def main(masked=False, fifteen42=False, fifteen43=False, fifteen44=False):
     covered = {p for ps in blocks.values() for p in ps}
     print('all / directly covered / outside new ledger', len(products), len(covered), len(products-covered))
     residual = sorted(products - covered)
-    if fifteen44:
+    if fifteen44 and not masked:
         if len(residual) != 2 or not set(residual) <= independent - dependent:
             raise ValueError("unexpected independent residual frontier")
     elif covered != products:
@@ -130,7 +135,7 @@ def main(masked=False, fifteen42=False, fifteen43=False, fifteen44=False):
             f"(blocks.map (fun row => row.2.2.2.2.2.length)).sum = {len(covered)} ∧\n"
             f"    (blocks.map (fun row => if 20 < row.2.2.2.2.1 then row.2.2.2.2.2.length else 0)).sum = {over20}"
         )
-        if masked or fifteen43:
+        if (masked and not fifteen44) or fifteen43:
             counts += ' ∧ (blocks.flatMap (fun row => row.2.2.2.2.2)).Nodup'
         prop = '(' + prop + ') ∧ ' + counts
         proof = '  constructor\n  ·\n' + '\n'.join('  ' + line for line in proof.splitlines()) + '\n  · decide'
@@ -154,10 +159,25 @@ def main(masked=False, fifteen42=False, fifteen43=False, fifteen44=False):
     · intro enough
       exact Nat.le_trans hi (Nat.mul_le_mul_left _ (Nat.succ_le_succ enough))"""
     if fifteen44:
-        prop = '(' + prop + """) ∧ residual.length = 2 ∧ residual.Nodup ∧
+        prop = '(' + prop + f""") ∧ residual.length = {len(residual)} ∧ residual.Nodup ∧
     ∀ row ∈ blocks, ∀ p ∈ row.2.2.2.2.2, p ∉ residual"""
         body = '\n'.join('  ' + line for line in proof.splitlines())
         proof = '  constructor\n  ·\n' + body + '\n  · decide'
+    if fifteen44 and masked:
+        prop = '(' + prop + """) ∧
+    ∀ row ∈ blocks, ∀ drop loss : Nat, drop ≤ row.2.2.1 →
+      (row.2.2.2.1 - loss ≤ 20 * (row.2.2.1 - drop) ↔
+       row.2.2.2.1 - 20 * row.2.2.1 + 20 * drop ≤ loss)"""
+        body = '\n'.join('  ' + line for line in proof.splitlines())
+        proof = f"""  constructor
+  ·
+{body}
+  · intro row hr drop loss hd
+    obtain ⟨hf, lo, _, _⟩ := table row hr
+    have h := Nat.mul_le_mul_left row.2.2.1 hf
+    rw [Nat.mul_comm row.2.2.1 20] at h
+    rw [Nat.mul_sub]
+    omega"""
     header = 'set_option maxRecDepth 30000 in\nset_option maxHeartbeats 64000000 in\n'
     source = 'import Init\n\nnamespace PEqualNP.Research\n\n'
     source += 'set_option maxRecDepth 30000\nset_option maxHeartbeats 64000000\n\n'
