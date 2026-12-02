@@ -1,0 +1,21 @@
+let Column := Nat → Bool
+let Gate := Bool × Nat × Nat
+let wire (s : List Column) (i : Nat) := s.getD i (fun _ => false)
+let mix (op : Bool) (x y : Column) : Column := fun r => if op then x r && y r else x r || y r
+let newWire (s : List Column) (g : Gate) := mix g.1 (wire s g.2.1) (wire s g.2.2)
+let step (s : List Column) (g : Gate) := s ++ [newWire s g]
+let supp {m : Nat} (flag : Fin m → Nat) (t : Nat) (x : Column) : Finset (Fin m) :=
+  if x t then ∅ else Finset.univ.filter (fun i => x (flag i))
+let bridge {m : Nat} (flag : Fin m → Nat) (t : Nat) (s : List Column) (g : Gate) : Bool :=
+  @decide _ (Classical.propDecidable (∃ u ∈ supp flag t (wire s g.2.1),
+    ∃ v ∈ supp flag t (wire s g.2.2), Relation.ReflTransGen
+      (fun i j => ∃ w ∈ s, i ∈ supp flag t w ∧ j ∈ supp flag t w) u v))
+let charge {m : Nat} (flag : Fin m → Nat) (t : Nat) (s : List Column) (g : Gate) : Nat :=
+  if g.1 || newWire s g t || bridge flag t s g then 0 else 1
+let cost {m : Nat} (flag : Fin m → Nat) (t : Nat) (s : List Column) (gs : List Gate) : Nat :=
+  gs.foldr (fun g k s => charge flag t s g + k (step s g)) (fun _ => 0) s
+∀ (m : Nat) (flag : Fin m → Nat) (t : Nat) (s : List Column) (gs : List Gate)
+    (c : Fin m → Nat) (outputs : Finset Nat),
+    (∀ w ∈ s, ∃ a : Nat, ∀ i ∈ supp flag t w, c i = a) →
+    (∀ i : Fin m, ∃ o ∈ outputs, i ∈ supp flag t (wire (gs.foldl step s) o)) →
+    (Finset.univ.image c).card ≤ outputs.card + cost flag t s gs
