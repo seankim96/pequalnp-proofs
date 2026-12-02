@@ -28,7 +28,12 @@ def main(masked=False, fifteen42=False):
     digest = DIGEST if not masked else '50587b21653b39431aadd5ab14264b5b841dcb033f329f2ac4887a436d750335'
     session = 138 if masked else 137
     name = 'PlaneCase35Fourteen44MaskedMargin' if masked else NAME
-    if fifteen42:
+    if fifteen42 and masked:
+        stem = 'case35-h19-15-42-mask1'
+        digest = '9eef0149beb9cfc78991e678bcfb8e9d148154ab13f880038e82d7d224a41df3'
+        session = 142
+        name = 'PlaneCase35Fifteen42MaskedBudget'
+    elif fifteen42:
         stem = 'case35-h19-15-42-mask0'
         digest = 'b368f689639b6bd7d67eb043bb175d5c00f5364e957ba3ce615552b5efe0d560'
         session = 141
@@ -109,6 +114,8 @@ def main(masked=False, fifteen42=False):
             f"(blocks.map (fun row => row.2.2.2.2.2.length)).sum = {len(products)} ∧\n"
             f"    (blocks.map (fun row => if 20 < row.2.2.2.2.1 then row.2.2.2.2.2.length else 0)).sum = {over20}"
         )
+        if masked:
+            counts += ' ∧ (blocks.flatMap (fun row => row.2.2.2.2.2)).Nodup'
         prop = '(' + prop + ') ∧ ' + counts
         proof = '  constructor\n  ·\n' + '\n'.join('  ' + line for line in proof.splitlines()) + '\n  · decide'
     header = 'set_option maxRecDepth 30000 in\nset_option maxHeartbeats 64000000 in\n'
@@ -124,8 +131,7 @@ def main(masked=False, fifteen42=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    group = parser.add_mutually_exclusive_group()
-    group.add_argument('--fifteen42', action='store_true')
-    group.add_argument('--masked', action='store_true')
+    parser.add_argument('--fifteen42', action='store_true')
+    parser.add_argument('--masked', action='store_true')
     args = parser.parse_args()
     main(args.masked, args.fifteen42)
