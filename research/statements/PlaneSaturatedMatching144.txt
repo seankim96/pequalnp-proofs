@@ -1,0 +1,13 @@
+let allowed := fun (c w : Nat) =>
+      (c < 1 ∨ w.testBit 2 = false ∨ w.testBit 0 = true) ∧
+      (c < 2 ∨ w.testBit 3 = false ∨ w.testBit 1 = true)
+    let charged := fun (c u v : Nat) =>
+      (if c = 0 then 255 else if c = 1 then 251 else 243) &&&
+        (255 - 2^u) &&& (255 - 2^v)
+    ∀ (c : Fin 3) (u v : Fin 8) (S : Finset (Fin 256)), S.card = 144 →
+      (∀ w ∈ S, allowed c.val w.val) →
+      ((c.val = 2 → ((S.filter (fun w => w.val.testBit 0)).card = 96 ∧
+                        (S.filter (fun w => w.val.testBit 1)).card = 96)) ∧
+       ((∀ b ∈ [u, v], b.val < 2 → (S.filter (fun w => w.val.testBit b.val)).card ≠ 96) →
+        294 ≤ ∑ w ∈ S, ∑ j : Fin 8,
+          ((w.val &&& charged c.val u.val v.val).testBit j.val).toNat))

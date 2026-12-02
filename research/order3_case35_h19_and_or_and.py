@@ -3,7 +3,7 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 import gzip
-from itertools import combinations_with_replacement
+from itertools import combinations, combinations_with_replacement
 import json
 
 from order3_case35_colored_trace import witness_graph
@@ -33,6 +33,37 @@ def check_record(record, *, with_profile=False):
     rows = [j for j, _ in tests]
     if extra is None:
         k, width, _, _, weight, floor = eight_paid_stats(q[:-1],q[-1],rows,off,dict(tests),unique_paid_outputs=True)
+    elif isinstance(extra, dict) and extra.get("kind") == "saturated-matching-144":
+        graph = witness_graph(q)
+        clique(graph, rows)
+        clique(graph, off)
+        k = len(rows)
+        if k != 144 or len(off) <= 64 or any(q[32] >> (52+j) & 1 for j in off):
+            raise ValueError("missing 144-row clique or guard-false family")
+        for test in tests:
+            packing(q, test)
+        fixed = list(extra["fibers"])
+        fixed.extend(((i,j),group) for i,j,group in cert["incompatible"])
+        exceptional_limit(q, graph, fixed, 4)
+        counts = [sum(col >> (52+j) & 1 for j in rows) for col in q]
+        if 96 in counts or counts[32] >= 96:
+            raise ValueError("an exceptional operand might realize a saturated parent")
+        # Two disjoint implications leave exactly 144 signatures. Both parent
+        # bits occur 96 times each, so neither may be an exempt starting
+        # column or guard-masked operand. The other two matching models may
+        # exempt any two roots. Recompute the minimum charge for each model.
+        bounds = []
+        for edges in range(3):
+            words = [w for w in range(256) if all(not (w >> (2+i) & 1) or w >> i & 1
+                                                   for i in range(edges))]
+            roots = set(range(8)) - set(range(2, 2+edges))
+            eligible = roots - (set(range(2)) if edges == 2 else set())
+            for free in combinations(sorted(eligible), 2):
+                mask = sum(1 << i for i in roots - set(free))
+                bounds.append(sum(sorted((w & mask).bit_count() for w in words)[:k]))
+        width = sum(len(fs) for _, fs in tests)
+        weight = 2 * min(bounds)
+        floor = (width + weight - 1) // k
     else:
         fibers, blocked, limit = extra
         if len(rows)>128 and limit<=4:
