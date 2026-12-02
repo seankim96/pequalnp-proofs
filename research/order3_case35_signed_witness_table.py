@@ -12,6 +12,8 @@ from order3_case35_h19_zero_twelve_certificates import BASE, POS
 
 ROOT = Path(__file__).resolve().parent
 CASES = {
+    139: ('15-36', 'PlaneCase35Fifteen36CircuitContext',
+          'df3410a816d59a151932f341e4248f72211fc9f56940005120c30d129105bedc'),
     136: ('14-43', 'PlaneCase35Fourteen43MaskedWitnesses',
           '444dc5206535c4ab98a77d8d5095243d1bbfbde7709fcd036b1ebfb6322c177a'),
     134: ('14-42', 'PlaneCase35Fourteen42MaskedWitnesses',
@@ -126,7 +128,7 @@ def main(checkpoint):
     def hit(a, b, t):
         return supplies(a, t, guard) or supplies(b, t, guard)
 
-    if checkpoint in (128, 134, 136):
+    if checkpoint in (128, 134, 136, 139):
         assignments = uniform_groups(left | right, records, first, guard,
                                      verify_private=checkpoint in (134, 136))
     else:
@@ -183,7 +185,7 @@ def main(checkpoint):
   obtain ⟨x, hx, dx⟩ := selectWire _ _ _ anchor
   obtain ⟨y, hy, dy⟩ := selectWire _ _ _ (products p hp)
   exact transfer x y first p dx dy (allPairs x hx y hy)"""
-    if checkpoint in (128, 134, 136):
+    if checkpoint in (128, 134, 136, 139):
         definitions = [item for item in definitions if item[0] != 'hit']
         definitions.append(('choices', 'Nat → Nat → List Nat',
                             'fun a b => [a, a &&& guard, b, b &&& guard]'))
@@ -203,7 +205,7 @@ def main(checkpoint):
   intro F transfer h p hp
   exact transfer x y first p anchor (products p hp) h"""
     extra_source = ''
-    if checkpoint in (134, 136):
+    if checkpoint in (134, 136, 139):
         extra_source = """private theorem pointwise (x y i : Nat) (h : dom x y = true) :
     if i < 52 then y.testBit i ≤ x.testBit i else x.testBit i ≤ y.testBit i := by
   simp only [dom, Bool.and_eq_true, beq_iff_eq] at h
@@ -233,12 +235,48 @@ def main(checkpoint):
   have b := pointwise y p i (products p hp)
   by_cases small : i < 52 <;> simp only [small, if_true, if_false] at a b ⊢ <;>
     exact mono _ _ _ _ a b"""
+    imports = 'import Init'
+    if checkpoint == 139:
+        # Inline the previously checked evaluator induction to keep the proof standalone.
+        transport = (ROOT.parent/'lean/PEqualNP/Research/PlaneSignedCircuitTransport.lean').read_text()
+        imports, helpers = transport.split('namespace PEqualNP.Research\n', 1)
+        extra_source += helpers.split('/-- A separator', 1)[0] + """
+private theorem contextOrder (pre mid post : List Bool) {a b x y : Bool}
+    (ax : a ≤ x) (by' : b ≤ y) :
+    List.Forall₂ (· ≤ ·) (pre ++ a :: (mid ++ b :: post))
+                          (pre ++ x :: (mid ++ y :: post)) := by
+  have same (v : List Bool) : List.Forall₂ (· ≤ ·) v v := by
+    induction v with
+    | nil => exact .nil
+    | cons h t ih => exact .cons (le_refl h) ih
+  exact List.rel_append (same pre) (.cons ax (List.rel_append (same mid) (.cons by' (same post))))
+"""
+        prop = """∀ row ∈ blocks, 20 ≤ row.2.2.1 ∧
+      ∃ x ∈ choices row.1 row.2.1, ∃ y ∈ choices row.1 row.2.1,
+        ∀ p ∈ row.2.2.2, ∀ C : PEqualNP.CircuitLowerBounds.Circuit,
+        PEqualNP.MetaComplexity.Monotone2 C →
+        ∀ (pre mid post : List Bool) (i j : Nat),
+          let val := fun (u v : Nat) =>
+            (C.wires (pre ++ u.testBit i :: (mid ++ v.testBit i :: post))).getD j false
+          if i < 52 then val first p ≤ val x y else val x y ≤ val first p"""
+        proof = finite_proof + """  intro row hr
+  obtain ⟨cost, x, hx, y, hy, ax, products⟩ := finiteCover row hr
+  refine ⟨cost, x, hx, y, hy, ?_⟩
+  intro p hp C mono pre mid post i j
+  have ok : ∀ g ∈ C.gates, g.op = GateOp.and ∨ g.op = GateOp.or := by
+    intro g hg
+    simpa using (mono g hg).1
+  have a := pointwise x first i ax
+  have b := pointwise y p i (products p hp)
+  dsimp only
+  by_cases small : i < 52 <;> simp only [small, if_true, if_false] at a b ⊢ <;>
+    exact readOrder (propagate C.gates ok (contextOrder pre mid post a b)) j"""
     statement = ''.join(f'let {n} : {t} := {v}\n' for n,t,v in definitions) + prop+'\n'
-    source = 'import Init\n\nnamespace PEqualNP.Research\n\n'
+    source = imports.rstrip() + '\n\nnamespace PEqualNP.Research\n\n'
     source += ''.join(f'private def {n} : {t} := {v}\n\n' for n,t,v in definitions)
     source += extra_source
     source += f'set_option maxRecDepth 8000 in\nset_option maxHeartbeats 8000000 in\ntheorem {name} :\n    {prop} := by\n{proof}\n\nend PEqualNP.Research\n'
-    replay_source(source, left | right, set(records), uniform=checkpoint in (128, 134, 136))
+    replay_source(source, left | right, set(records), uniform=checkpoint in (128, 134, 136, 139))
     (ROOT / 'statements' / (name+'.txt')).write_text(statement)
     (ROOT.parent / 'lean/PEqualNP/Research' / (name+'.lean')).write_text(source)
     print('independent / dependent / distinct',len(left),len(right),sum(hist.values()))
