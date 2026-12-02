@@ -12,6 +12,8 @@ from order3_case35_h19_zero_twelve_certificates import BASE, POS
 
 ROOT = Path(__file__).resolve().parent
 CASES = {
+    148: ('16-36', 'PlaneCase35Sixteen36MaskedSeparator',
+          '407d4c4b9366bf4ba4ca56cd30adea2e49a2a58029b271eb293ebb516b21e0ca'),
     147: ('16-36', 'PlaneCase35Sixteen36CircuitCover',
           '080a45e4c6a22e4a66f44f1b6f0d26d8bc85be5441dc311f1913fcfb3c5a81f7'),
     140: ('15-36', 'PlaneCase35Fifteen36MaskedContext',
@@ -120,7 +122,7 @@ def uniform_groups(products, records, first, guard, *, verify_private=False):
 
 def main(checkpoint):
     pair, name, digest = CASES[checkpoint]
-    stem = 'case35-h19-' + pair + ('-mask1' if checkpoint in (134, 136, 140) else '-mask0')
+    stem = 'case35-h19-' + pair + ('-mask1' if checkpoint in (134, 136, 140, 148) else '-mask0')
     output = ROOT / 'results'
     left, right = frontier(output / f'{stem}-postmask-frontier-{checkpoint-1}.json.gz', digest)
     modes = ['grouped', 'weighted']
@@ -132,9 +134,9 @@ def main(checkpoint):
     def hit(a, b, t):
         return supplies(a, t, guard) or supplies(b, t, guard)
 
-    if checkpoint in (128, 134, 136, 139, 140, 147):
+    if checkpoint in (128, 134, 136, 139, 140, 147, 148):
         assignments = uniform_groups(left | right, records, first, guard,
-                                     verify_private=checkpoint in (134, 136, 147))
+                                     verify_private=checkpoint in (134, 136, 147, 148))
     else:
         groups = defaultdict(list)
         for product in sorted(left | right):
@@ -197,7 +199,7 @@ def main(checkpoint):
   obtain ⟨x, hx, dx⟩ := selectWire _ _ _ anchor
   obtain ⟨y, hy, dy⟩ := selectWire _ _ _ (products p hp)
   exact transfer x y first p dx dy (allPairs x hx y hy)"""
-    if checkpoint in (128, 134, 136, 139, 140, 147):
+    if checkpoint in (128, 134, 136, 139, 140, 147, 148):
         definitions = [item for item in definitions if item[0] != 'hit']
         definitions.append(('choices', 'Nat → Nat → List Nat',
                             'fun a b => [a, a &&& guard, b, b &&& guard]'))
@@ -217,7 +219,7 @@ def main(checkpoint):
   intro F transfer h p hp
   exact transfer x y first p anchor (products p hp) h"""
     extra_source = ''
-    if checkpoint in (134, 136, 139, 140, 147):
+    if checkpoint in (134, 136, 139, 140, 147, 148):
         extra_source = """private theorem pointwise (x y i : Nat) (h : dom x y = true) :
     if i < 52 then y.testBit i ≤ x.testBit i else x.testBit i ≤ y.testBit i := by
   simp only [dom, Bool.and_eq_true, beq_iff_eq] at h
@@ -248,11 +250,13 @@ def main(checkpoint):
   by_cases small : i < 52 <;> simp only [small, if_true, if_false] at a b ⊢ <;>
     exact mono _ _ _ _ a b"""
     imports = 'import Init'
-    if checkpoint in (139, 140, 147):
+    if checkpoint in (139, 140, 147, 148):
         # Inline the previously checked evaluator induction to keep the proof standalone.
         transport = (ROOT.parent/'lean/PEqualNP/Research/PlaneSignedCircuitTransport.lean').read_text()
         imports, helpers = transport.split('namespace PEqualNP.Research\n', 1)
-        extra_source += helpers.split('/-- A separator', 1)[0] + """
+        extra_source += helpers.split('/-- A separator', 1)[0]
+    if checkpoint in (139, 140, 147):
+        extra_source += """
 private theorem contextOrder (pre mid post : List Bool) {a b x y : Bool}
     (ax : a ≤ x) (by' : b ≤ y) :
     List.Forall₂ (· ≤ ·) (pre ++ a :: (mid ++ b :: post))
@@ -283,10 +287,60 @@ private theorem contextOrder (pre mid post : List Bool) {a b x y : Bool}
   dsimp only
   by_cases small : i < 52 <;> simp only [small, if_true, if_false] at a b ⊢ <;>
     exact readOrder (propagate C.gates ok (contextOrder pre mid post a b)) j"""
-    if checkpoint == 147:
+    if checkpoint == 148:
+        # A port may read the anchor, the product, or a fixed background column.
+        # Mapping the same port list also covers duplicated and permuted reads.
+        definitions.append(('inputs', 'List (Bool ⊕ Nat) → Nat → Nat → Nat → List Bool',
+                            'fun ports a b i => ports.map (Sum.elim (fun which =>\n'
+                            '    if which then b.testBit i else a.testBit i) (fun n => n.testBit i))'))
+        extra_source += """
+
+private theorem orderPorts (ports : List (Bool ⊕ Nat)) (a b x y i : Nat)
+    (ha : a.testBit i ≤ x.testBit i) (hb : b.testBit i ≤ y.testBit i) :
+    List.Forall₂ (· ≤ ·) (inputs ports a b i) (inputs ports x y i) := by
+  induction ports with
+  | nil => exact .nil
+  | cons port tail ih =>
+    apply List.Forall₂.cons _ ih
+    cases port with
+    | inl which => cases which <;> first | exact ha | exact hb
+    | inr n => exact le_refl _
+"""
+        prop = """∀ row ∈ blocks, 20 ≤ row.2.2.1 ∧
+      ∃ x ∈ choices row.1 row.2.1, ∃ y ∈ choices row.1 row.2.1,
+        ∀ p ∈ row.2.2.2, ∀ C : PEqualNP.CircuitLowerBounds.Circuit,
+        PEqualNP.MetaComplexity.Monotone2 C → ∀ ports : List (Bool ⊕ Nat),
+        (∀ i < 520, C.eval (inputs ports first p i) = decide (i < 52)) →
+         ∀ i < 520, C.eval (inputs ports x y i) = decide (i < 52)"""
+        proof = finite_proof + """  intro row hr
+  obtain ⟨cost, x, hx, y, hy, anchor, products⟩ := finiteCover row hr
+  refine ⟨cost, x, hx, y, hy, ?_⟩
+  intro p hp C mono ports separates i hi
+  have ok : ∀ g ∈ C.gates, g.op = GateOp.and ∨ g.op = GateOp.or := by
+    intro g hg
+    simpa using (mono g hg).1
+  have a := pointwise x first i anchor
+  have b := pointwise y p i (products p hp)
+  have h := separates i hi
+  by_cases small : i < 52
+  · simp only [small, if_true, decide_true] at a b h ⊢
+    have le := readOrder (propagate C.gates ok (orderPorts ports _ _ _ _ i a b)) C.output
+    change C.eval (inputs ports first p i) ≤ C.eval (inputs ports x y i) at le
+    exact (Bool.le_iff_imp.mp le) h
+  · simp only [small, if_false, decide_false] at a b h ⊢
+    have le := readOrder (propagate C.gates ok (orderPorts ports _ _ _ _ i a b)) C.output
+    change C.eval (inputs ports x y i) ≤ C.eval (inputs ports first p i) at le
+    rw [h] at le
+    cases hv : C.eval (inputs ports x y i) with
+    | false => rfl
+    | true =>
+      rw [hv] at le
+      exact Bool.noConfusion (Bool.le_iff_imp.mp le rfl)"""
+    if checkpoint in (147, 148):
         # Check the cardinality and uniqueness of the covered columns in Lean.
-        prop = '(' + prop + """) ∧
-    (blocks.flatMap (fun row => row.2.2.2)).length = 119 ∧
+        count = 119 if checkpoint == 147 else 44
+        prop = '(' + prop + f""") ∧
+    (blocks.flatMap (fun row => row.2.2.2)).length = {count} ∧
     (blocks.flatMap (fun row => row.2.2.2)).Nodup"""
         body = '\n'.join('  ' + line for line in proof.splitlines())
         proof = '  constructor\n  ·\n' + body + '\n  · decide'
@@ -295,7 +349,7 @@ private theorem contextOrder (pre mid post : List Bool) {a b x y : Bool}
     source += ''.join(f'private def {n} : {t} := {v}\n\n' for n,t,v in definitions)
     source += extra_source
     source += f'set_option maxRecDepth 8000 in\nset_option maxHeartbeats 8000000 in\ntheorem {name} :\n    {prop} := by\n{proof}\n\nend PEqualNP.Research\n'
-    replay_source(source, left | right, set(records), uniform=checkpoint in (128, 134, 136, 139, 140, 147))
+    replay_source(source, left | right, set(records), uniform=checkpoint in (128, 134, 136, 139, 140, 147, 148))
     (ROOT / 'statements' / (name+'.txt')).write_text(statement)
     (ROOT.parent / 'lean/PEqualNP/Research' / (name+'.lean')).write_text(source)
     print('independent / dependent / distinct',len(left),len(right),sum(hist.values()))
