@@ -1,5 +1,6 @@
 """Replay masked third-OR cuts, then save the next maximal third column's sixth-AND frontier."""
 import argparse
+from ast import literal_eval
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 import gzip
@@ -65,6 +66,30 @@ def check_pivot_layouts(checked, base, old, certificate):
     return column
 
 
+def third_or_packings(source, old, columns):
+    """Replay the literal bank and row selections used in PlaneCase35ThirdOrPacking."""
+    text = source.read_text()
+    bank = literal_eval(text.split("private def words : List Nat := ", 1)[1]
+                        .split("private def pool", 1)[0].strip())
+    layouts = literal_eval(text.split("private def packings : List (Nat × List Nat) := ", 1)[1]
+                           .split("private def pivot", 1)[0].strip())
+    guard = old[32]
+    if bank != old + [w & guard for w in old] or len(layouts) != 6:
+        raise ValueError("prefix bank or packing family differs from the theorem")
+    covered = set()
+    gains = []
+    for row, flags in layouts:
+        if len(flags) != 19:
+            raise ValueError("packing must force eighteen subsequent ORs")
+        j, mask = packing(bank, (row - 52, flags))
+        new = {z for z in columns if (z >> (52 + j)) & 1 or (z & mask).bit_count() <= 1}
+        gains.append(len(new - covered))
+        covered.update(new)
+    print("third ORs directly excluded / remaining / gains", len(covered),
+          len(columns) - len(covered), gains, flush=True)
+    return covered
+
+
 def main(args):
     raw = gzip.decompress(args.archive.read_bytes())
     if sha256(raw).hexdigest() != args.digest:
@@ -96,6 +121,11 @@ def main(args):
     print("source layouts / unique columns", sum(v.total() for v in by_mask), len(cols), flush=True)
     known = [w for i, w in enumerate(old) if i != 32]
     known.extend(old[i] | old[j] for i, j in combinations(range(13), 2))
+    if args.prefix_packings:
+        excluded = third_or_packings(args.prefix_packings, old, cols)
+        print("excluded physical layouts per mask",
+              [sum(hist[y] for y in excluded) for hist in by_mask], flush=True)
+        known.extend(sorted(excluded))
     for i, j, m in args.case:
         n, pairs, triples, left, dep = census(checked, i, j, m)
         print("fresh", (i, j, m), n, pairs, triples, len(left), len(dep), flush=True)
@@ -160,6 +190,8 @@ if __name__ == "__main__":
     parser.add_argument("--ledger", type=Path, action="append", default=[])
     parser.add_argument("--pivot", type=Path, action="append", default=[],
                         help="close residual independent OR layouts by a signed pivot packing")
+    parser.add_argument("--prefix-packings", type=Path,
+                        help="replay the checked third-OR packing family from its Lean source")
     parser.add_argument("--skip-empty", action="store_true",
                         help="incorporate empty third columns until a nonempty frontier is found")
     main(parser.parse_args())
