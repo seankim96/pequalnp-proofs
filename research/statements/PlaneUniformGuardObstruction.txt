@@ -1,0 +1,13 @@
+let covers : (Nat → Prop) → (Nat → Prop) → (Nat → Prop) → Prop := fun pos d t => ∀ i, (pos i → t i → d i) ∧ (¬ pos i → d i → t i)
+let fits : (Nat → Prop) → (Nat → Prop) → (Nat → Prop) → List (Nat → Prop) → Prop := fun pos guard d ts => (∀ t ∈ ts, covers pos d t) ∨
+    (∀ t ∈ ts, covers pos (fun i => d i ∧ guard i) t)
+(∀ (pos guard : Nat → Prop) (ds ts : List (Nat → Prop)),
+    (∀ d ∈ ds, ¬ fits pos guard d ts) →
+    ∃ core : List (Nat → Prop), core.length ≤ ds.length + 1 ∧
+      (∀ t ∈ core, t ∈ ts) ∧ ∀ d ∈ ds, ¬ fits pos guard d core) ∧
+    (∀ k : Nat, 0 < k →
+    ∃ (pos guard : Nat → Prop) (d : Fin k → Nat → Prop)
+      (t : Option (Fin k) → Nat → Prop),
+      let read := fun (j : Fin k) (m : Bool) (i : Nat) => d j i ∧ (m = true → guard i)
+      (∀ j m, ¬ ∀ s, covers pos (read j m) (t s)) ∧
+      ∀ removed, ∃ j m, ∀ s, s ≠ removed → covers pos (read j m) (t s))
