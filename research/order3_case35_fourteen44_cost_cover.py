@@ -23,11 +23,16 @@ def profile(record):
     return a, b, k, width + weight, floor
 
 
-def main(masked=False):
+def main(masked=False, fifteen42=False):
     stem = STEM if not masked else 'case35-h19-14-44-mask1'
     digest = DIGEST if not masked else '50587b21653b39431aadd5ab14264b5b841dcb033f329f2ac4887a436d750335'
     session = 138 if masked else 137
     name = 'PlaneCase35Fourteen44MaskedMargin' if masked else NAME
+    if fifteen42:
+        stem = 'case35-h19-15-42-mask0'
+        digest = 'b368f689639b6bd7d67eb043bb175d5c00f5364e957ba3ce615552b5efe0d560'
+        session = 141
+        name = 'PlaneCase35Fifteen42CostDistribution'
     results = ROOT / 'results'
     independent, dependent = frontier(results / (stem + f'-postmask-frontier-{session-1}.json.gz'), digest)
     products = independent | dependent
@@ -97,6 +102,15 @@ def main(masked=False):
       have bound := lower row mem
       omega
     · decide"""
+    if fifteen42:
+        # A count of targets, not a count of certificate records.
+        over20 = sum(len(ps) for r, ps in blocks.items() if r[4] > 20)
+        counts = (
+            f"(blocks.map (fun row => row.2.2.2.2.2.length)).sum = {len(products)} ∧\n"
+            f"    (blocks.map (fun row => if 20 < row.2.2.2.2.1 then row.2.2.2.2.2.length else 0)).sum = {over20}"
+        )
+        prop = '(' + prop + ') ∧ ' + counts
+        proof = '  constructor\n  ·\n' + '\n'.join('  ' + line for line in proof.splitlines()) + '\n  · decide'
     header = 'set_option maxRecDepth 30000 in\nset_option maxHeartbeats 64000000 in\n'
     source = 'import Init\n\nnamespace PEqualNP.Research\n\n'
     source += 'set_option maxRecDepth 30000\nset_option maxHeartbeats 64000000\n\n'
@@ -110,5 +124,8 @@ def main(masked=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--masked', action='store_true')
-    main(parser.parse_args().masked)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--fifteen42', action='store_true')
+    group.add_argument('--masked', action='store_true')
+    args = parser.parse_args()
+    main(args.masked, args.fifteen42)
