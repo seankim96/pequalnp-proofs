@@ -1,6 +1,7 @@
 """Build a signed two-read cover with the replayed mass inequality for every block."""
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
+import argparse
 import gzip
 import json
 
@@ -22,13 +23,17 @@ def profile(record):
     return a, b, k, width + weight, floor
 
 
-def main():
+def main(masked=False):
+    stem = STEM if not masked else 'case35-h19-14-44-mask1'
+    digest = DIGEST if not masked else '50587b21653b39431aadd5ab14264b5b841dcb033f329f2ac4887a436d750335'
+    session = 138 if masked else 137
+    name = 'PlaneCase35Fourteen44MaskedMargin' if masked else NAME
     results = ROOT / 'results'
-    independent, dependent = frontier(results / (STEM + '-postmask-frontier-136.json.gz'), DIGEST)
+    independent, dependent = frontier(results / (stem + f'-postmask-frontier-{session-1}.json.gz'), digest)
     products = independent | dependent
     entries = []
     for mode in ('grouped', 'weighted'):
-        with gzip.open(results / (STEM + '-' + mode + '-137.jsonl.gz'), 'rt') as stream:
+        with gzip.open(results / (stem + f'-{mode}-{session}.jsonl.gz'), 'rt') as stream:
             entries.extend(map(json.loads, stream))
     with ProcessPoolExecutor(max_workers=4) as pool:
         profiles = list(pool.map(profile, entries, chunksize=2))
@@ -74,16 +79,36 @@ def main():
   intro small
   have le : g + 1 ≤ row.2.2.2.2.1 := by omega
   exact (Nat.not_lt_of_ge (Nat.le_trans budget (Nat.mul_le_mul_left _ le))) lo"""
+    if masked:
+        margin = min(mass - 20*k for _, _, k, mass, _ in blocks)
+        tight = sum(len(ps) for (_, _, k, mass, _), ps in blocks.items() if mass - 20*k == margin)
+        print('minimum mass surplus over 19 ORs / attaining products', margin, tight)
+        prop = '(' + prop + f""") ∧
+    (∀ row ∈ blocks, ∀ loss : Nat, loss < {margin} →
+      20 * row.2.2.1 < row.2.2.2.1 - loss) ∧
+    (∃ row ∈ blocks, row.2.2.2.2.2 ≠ [] ∧ row.2.2.2.1 - {margin} = 20 * row.2.2.1)"""
+        cover_proof = '\n'.join('  ' + line for line in proof.splitlines())
+        proof = f"""  constructor
+  ·
+{cover_proof}
+  · have lower : ∀ row ∈ blocks, 20 * row.2.2.1 + {margin} ≤ row.2.2.2.1 := by decide
+    constructor
+    · intro row mem loss small
+      have bound := lower row mem
+      omega
+    · decide"""
     header = 'set_option maxRecDepth 30000 in\nset_option maxHeartbeats 64000000 in\n'
     source = 'import Init\n\nnamespace PEqualNP.Research\n\n'
     source += 'set_option maxRecDepth 30000\nset_option maxHeartbeats 64000000\n\n'
     source += ''.join(f'private def {n} : {t} := {v}\n\n' for n,t,v in definitions)
     source += header + 'private theorem table :\n    '+package+' := by decide\n\n'
-    source += header + f'theorem {NAME} :\n    {prop} := by\n{proof}\n\nend PEqualNP.Research\n'
+    source += header + f'theorem {name} :\n    {prop} := by\n{proof}\n\nend PEqualNP.Research\n'
     statement = ''.join(f'let {n} : {t} := {v}\n' for n,t,v in definitions) + prop + '\n'
-    (ROOT.parent/'lean/PEqualNP/Research'/(NAME+'.lean')).write_text(source)
-    (ROOT/'statements'/(NAME+'.txt')).write_text(statement)
+    (ROOT.parent/'lean/PEqualNP/Research'/(name+'.lean')).write_text(source)
+    (ROOT/'statements'/(name+'.txt')).write_text(statement)
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--masked', action='store_true')
+    main(parser.parse_args().masked)
