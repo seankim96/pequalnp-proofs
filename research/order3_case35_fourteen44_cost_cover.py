@@ -23,7 +23,7 @@ def profile(record):
     return a, b, k, width + weight, floor
 
 
-def main(masked=False, fifteen42=False):
+def main(masked=False, fifteen42=False, fifteen43=False):
     stem = STEM if not masked else 'case35-h19-14-44-mask1'
     digest = DIGEST if not masked else '50587b21653b39431aadd5ab14264b5b841dcb033f329f2ac4887a436d750335'
     session = 138 if masked else 137
@@ -38,6 +38,11 @@ def main(masked=False, fifteen42=False):
         digest = 'b368f689639b6bd7d67eb043bb175d5c00f5364e957ba3ce615552b5efe0d560'
         session = 141
         name = 'PlaneCase35Fifteen42CostDistribution'
+    if fifteen43:
+        stem = 'case35-h19-15-43-mask1'
+        digest = 'cb4befd81d0c77413fc77bd5df3f4a79d0f75768d984c1871c4e87332782144c'
+        session = 143
+        name = 'PlaneCase35Fifteen43MaskedBudget'
     results = ROOT / 'results'
     independent, dependent = frontier(results / (stem + f'-postmask-frontier-{session-1}.json.gz'), digest)
     products = independent | dependent
@@ -89,7 +94,7 @@ def main(masked=False, fifteen42=False):
   intro small
   have le : g + 1 ≤ row.2.2.2.2.1 := by omega
   exact (Nat.not_lt_of_ge (Nat.le_trans budget (Nat.mul_le_mul_left _ le))) lo"""
-    if masked:
+    if masked or fifteen43:
         margin = min(mass - 20*k for _, _, k, mass, _ in blocks)
         tight = sum(len(ps) for (_, _, k, mass, _), ps in blocks.items() if mass - 20*k == margin)
         print('minimum mass surplus over 19 ORs / attaining products', margin, tight)
@@ -107,17 +112,36 @@ def main(masked=False, fifteen42=False):
       have bound := lower row mem
       omega
     · decide"""
-    if fifteen42:
+    if fifteen42 or fifteen43:
         # A count of targets, not a count of certificate records.
         over20 = sum(len(ps) for r, ps in blocks.items() if r[4] > 20)
         counts = (
             f"(blocks.map (fun row => row.2.2.2.2.2.length)).sum = {len(products)} ∧\n"
             f"    (blocks.map (fun row => if 20 < row.2.2.2.2.1 then row.2.2.2.2.2.length else 0)).sum = {over20}"
         )
-        if masked:
+        if masked or fifteen43:
             counts += ' ∧ (blocks.flatMap (fun row => row.2.2.2.2.2)).Nodup'
         prop = '(' + prop + ') ∧ ' + counts
         proof = '  constructor\n  ·\n' + '\n'.join('  ' + line for line in proof.splitlines()) + '\n  · decide'
+    if fifteen43:
+        # Characterize exactly which budgets pass each integer mass test.
+        prop = '(' + prop + """) ∧
+    ∀ row ∈ blocks, ∀ g : Nat,
+      row.2.2.2.1 ≤ row.2.2.1 * (g+1) ↔ row.2.2.2.2.1 ≤ g"""
+        body = '\n'.join('  ' + line for line in proof.splitlines())
+        proof = f"""  constructor
+  ·
+{body}
+  · intro row hr g
+    obtain ⟨_, lo, hi, _⟩ := table row hr
+    constructor
+    · intro bound
+      apply Classical.byContradiction
+      intro small
+      have le : g+1 ≤ row.2.2.2.2.1 := by omega
+      exact (Nat.not_lt_of_ge (Nat.le_trans bound (Nat.mul_le_mul_left _ le))) lo
+    · intro enough
+      exact Nat.le_trans hi (Nat.mul_le_mul_left _ (Nat.succ_le_succ enough))"""
     header = 'set_option maxRecDepth 30000 in\nset_option maxHeartbeats 64000000 in\n'
     source = 'import Init\n\nnamespace PEqualNP.Research\n\n'
     source += 'set_option maxRecDepth 30000\nset_option maxHeartbeats 64000000\n\n'
@@ -131,7 +155,9 @@ def main(masked=False, fifteen42=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--fifteen42', action='store_true')
+    pair = parser.add_mutually_exclusive_group()
+    pair.add_argument('--fifteen42', action='store_true')
+    pair.add_argument('--fifteen43', action='store_true', help='left-guarded OR(15,43)')
     parser.add_argument('--masked', action='store_true')
     args = parser.parse_args()
-    main(args.masked, args.fifteen42)
+    main(args.masked, args.fifteen42, args.fifteen43)
