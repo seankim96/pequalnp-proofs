@@ -12,7 +12,28 @@ from order3_case35_semantic_reuse import columns
 from order3_prefix_search import Encoding, evaluate, test_rows
 
 
-def search(i, j, solver, seconds, witness):
+def require_novel_ors(model, offset, row_wires, packings):
+    """A tight pivot charges every OR, so each older false wire must miss a flag."""
+    for pivot, flags in packings.items():
+        for gate_index, gate in enumerate(model.gates, start=offset):
+            for donor, pivot_value in enumerate(row_wires[pivot][:gate_index]):
+                if pivot_value is True:
+                    continue
+                differences = []
+                for flag in flags:
+                    prior = row_wires[flag][donor]
+                    output = row_wires[flag][gate_index]
+                    if prior is False:
+                        differences.append(output)
+                    elif prior is not True:
+                        different = model.fresh()
+                        model.clause(-different, output)
+                        model.clause(-different, -prior)
+                        differences.append(different)
+                model.clause(gate.is_and, pivot_value, *differences)
+
+
+def search(i, j, solver, seconds, witness, novel=False):
     prefix = PREFIX13 + ((False, 17, 19), (False, 20, 24), (False, 39, 40),
                          (True, 7, 41), (True, 3, 15), (False, 12, 42), (False, i, j))
     rows = test_rows()
@@ -20,9 +41,11 @@ def search(i, j, solver, seconds, witness):
     if bank[:-1] != prefix_sources():
         raise ValueError("signed physical prefix differs from the packing bank")
     pivots = {52 + 46, 52 + 198}
+    packings = {}
     for row in sorted(pivots):
         masks = {w & POS for w in bank if not (w >> row) & 1}
         flags = packing(tuple(sorted(mask for mask in masks if mask.bit_count() > 1)))
+        packings[row] = flags
         verify_packing(bank, (row - 52, flags))
         if len(flags) != 18:
             raise ValueError(f"row {row} has width {len(flags)}, expected eighteen")
@@ -30,11 +53,16 @@ def search(i, j, solver, seconds, witness):
     model = Encoding(prefix, 63)
     model.require_at_least([g.is_and for g in model.gates], len(model.gates) - 17)
     active = set(range(52)) | pivots | {52 + n for n in (8, 103, 243, 404, 421)}
+    row_wires = {}
     for row in sorted(active):
         wires = model.add_row(*rows[row])
+        row_wires[row] = wires
         if row in pivots:
             for gate, wire in zip(model.gates, wires[len(bank):], strict=True):
                 model.clause(gate.is_and, -wire)
+
+    if novel:
+        require_novel_ors(model, len(bank), row_wires, packings)
 
     count = 0
     deadline = monotonic() + seconds
@@ -79,6 +107,7 @@ if __name__ == "__main__":
     cli.add_argument("--seconds", type=int, required=True)
     cli.add_argument("--solver", default="cadical")
     cli.add_argument("--witness", type=Path, required=True)
+    cli.add_argument("--novel", action="store_true", help="exclude ORs covered by an older wire on either packing")
     args = cli.parse_args()
     print("OR operands / seconds / verdict / encoded rows / decoded candidates",
-          args.i, args.j, args.seconds, *search(args.i, args.j, args.solver, args.seconds, args.witness))
+          args.i, args.j, args.seconds, *search(args.i, args.j, args.solver, args.seconds, args.witness, args.novel))
