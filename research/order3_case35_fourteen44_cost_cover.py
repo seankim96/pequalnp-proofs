@@ -23,7 +23,7 @@ def profile(record):
     return a, b, k, width + weight, floor
 
 
-def main(masked=False, fifteen42=False, fifteen43=False):
+def main(masked=False, fifteen42=False, fifteen43=False, fifteen44=False):
     stem = STEM if not masked else 'case35-h19-14-44-mask1'
     digest = DIGEST if not masked else '50587b21653b39431aadd5ab14264b5b841dcb033f329f2ac4887a436d750335'
     session = 138 if masked else 137
@@ -43,6 +43,11 @@ def main(masked=False, fifteen42=False, fifteen43=False):
         digest = 'cb4befd81d0c77413fc77bd5df3f4a79d0f75768d984c1871c4e87332782144c'
         session = 143
         name = 'PlaneCase35Fifteen43MaskedBudget'
+    if fifteen44:
+        stem = 'case35-h19-15-44-mask0'
+        digest = 'd25e36ef58718de1add14cafb97765d291678d36a58e6f8fec8112fe7a03e761'
+        session = 144
+        name = 'PlaneCase35Fifteen44CostBudget'
     results = ROOT / 'results'
     independent, dependent = frontier(results / (stem + f'-postmask-frontier-{session-1}.json.gz'), digest)
     products = independent | dependent
@@ -61,7 +66,11 @@ def main(masked=False, fifteen42=False, fifteen43=False):
             blocks[max(eligible, key=lambda r: (r[4], r[3] - 20*r[2]))].append(target)
     covered = {p for ps in blocks.values() for p in ps}
     print('all / directly covered / outside new ledger', len(products), len(covered), len(products-covered))
-    if covered != products:
+    residual = sorted(products - covered)
+    if fifteen44:
+        if len(residual) != 2 or not set(residual) <= independent - dependent:
+            raise ValueError("unexpected independent residual frontier")
+    elif covered != products:
         raise ValueError('the ledger does not cover the full inherited frontier')
     print('verified records / selected records', len(profiles), len(blocks))
     print('products by certified floor', sorted(Counter(r[4] for r,ps in blocks.items() for _ in ps).items()))
@@ -73,6 +82,8 @@ def main(masked=False, fifteen42=False, fifteen43=False):
         ('blocks','List (Nat × Nat × Nat × Nat × Nat × List Nat)','[\n  '+',\n  '.join(rows)+']'),
         ('dom','Nat → Nat → Bool',f'fun x y => ((x &&& y &&& {POS}) == (y &&& {POS})) && (((x &&& y) >>> 52) == (x >>> 52))'),
         ('reads','Nat → Nat → List Nat','fun a b => [a, a &&& guard, b, b &&& guard]')]
+    if fifteen44:
+        definitions.append(('residual', 'List Nat', '[' + ', '.join(map(numeral, residual)) + ']'))
     package = """∀ row ∈ blocks,
     let k := row.2.2.1
     let mass := row.2.2.2.1
@@ -112,18 +123,18 @@ def main(masked=False, fifteen42=False, fifteen43=False):
       have bound := lower row mem
       omega
     · decide"""
-    if fifteen42 or fifteen43:
+    if fifteen42 or fifteen43 or fifteen44:
         # A count of targets, not a count of certificate records.
         over20 = sum(len(ps) for r, ps in blocks.items() if r[4] > 20)
         counts = (
-            f"(blocks.map (fun row => row.2.2.2.2.2.length)).sum = {len(products)} ∧\n"
+            f"(blocks.map (fun row => row.2.2.2.2.2.length)).sum = {len(covered)} ∧\n"
             f"    (blocks.map (fun row => if 20 < row.2.2.2.2.1 then row.2.2.2.2.2.length else 0)).sum = {over20}"
         )
         if masked or fifteen43:
             counts += ' ∧ (blocks.flatMap (fun row => row.2.2.2.2.2)).Nodup'
         prop = '(' + prop + ') ∧ ' + counts
         proof = '  constructor\n  ·\n' + '\n'.join('  ' + line for line in proof.splitlines()) + '\n  · decide'
-    if fifteen43:
+    if fifteen43 or fifteen44:
         # Characterize exactly which budgets pass each integer mass test.
         prop = '(' + prop + """) ∧
     ∀ row ∈ blocks, ∀ g : Nat,
@@ -142,6 +153,11 @@ def main(masked=False, fifteen42=False, fifteen43=False):
       exact (Nat.not_lt_of_ge (Nat.le_trans bound (Nat.mul_le_mul_left _ le))) lo
     · intro enough
       exact Nat.le_trans hi (Nat.mul_le_mul_left _ (Nat.succ_le_succ enough))"""
+    if fifteen44:
+        prop = '(' + prop + """) ∧ residual.length = 2 ∧ residual.Nodup ∧
+    ∀ row ∈ blocks, ∀ p ∈ row.2.2.2.2.2, p ∉ residual"""
+        body = '\n'.join('  ' + line for line in proof.splitlines())
+        proof = '  constructor\n  ·\n' + body + '\n  · decide'
     header = 'set_option maxRecDepth 30000 in\nset_option maxHeartbeats 64000000 in\n'
     source = 'import Init\n\nnamespace PEqualNP.Research\n\n'
     source += 'set_option maxRecDepth 30000\nset_option maxHeartbeats 64000000\n\n'
@@ -158,6 +174,7 @@ if __name__ == '__main__':
     pair = parser.add_mutually_exclusive_group()
     pair.add_argument('--fifteen42', action='store_true')
     pair.add_argument('--fifteen43', action='store_true', help='left-guarded OR(15,43)')
+    pair.add_argument('--fifteen44', action='store_true', help='unmasked OR(15,44) partial cover')
     parser.add_argument('--masked', action='store_true')
     args = parser.parse_args()
-    main(args.masked, args.fifteen42, args.fifteen43)
+    main(args.masked, args.fifteen42, args.fifteen43, args.fifteen44)
