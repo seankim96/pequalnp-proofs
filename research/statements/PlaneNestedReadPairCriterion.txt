@@ -1,0 +1,5 @@
+∀ (R I : Type) (pos : R → Prop) (t : I → R → Prop) (wire : Nat → R → Prop) (k : Nat),
+    (∀ a b, a ≤ b → b ≤ k → ∀ r, wire a r → wire b r) →
+    ((∃ a, a ≤ k ∧ ∀ i r, (pos r → t i r → wire a r) ∧ (¬ pos r → wire a r → t i r)) ↔
+     ∀ i j : I, ∃ b, b ≤ k ∧ ∀ u : I, u = i ∨ u = j →
+       ∀ r, (pos r → t u r → wire b r) ∧ (¬ pos r → wire b r → t u r))
