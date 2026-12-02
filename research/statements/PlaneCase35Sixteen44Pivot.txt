@@ -1,0 +1,14 @@
+let Column := Nat → Bool
+let Gate := Bool × Nat × Nat
+let wire (s : List Column) (i : Nat) := s.getD i (fun _ => false)
+let mix (op : Bool) (x y : Column) : Column := fun r => if op then x r && y r else x r || y r
+let newWire (s : List Column) (g : Gate) := mix g.1 (wire s g.2.1) (wire s g.2.2)
+let step (s : List Column) (g : Gate) := s ++ [newWire s g]
+let charge (t : Nat) (s : List Column) (g : Gate) := (!g.1 && !(newWire s g t)).toNat
+let cost (t : Nat) (s : List Column) (gs : List Gate) : Nat :=
+  (gs.foldl (fun z g => (step z.1 g,z.2 + charge t z.1 g)) (s,0)).2
+let words : List Nat := [32, 262663, 525321, 2048, 64, 128, 65536, 256, 4096, 49153, 8192, 131072, 17, 2, 4, 8, 16, 481, 512, 1024, 14337, 16384, 32768, 196609, 262144, 524288, 262695, 51201, 0, 33, 2, 0, 590857, 262144, 8, 524288, 32, 0, 0, 1505, 276481, 277985, 256, 0, 273, 273, 2321, 14609, 2321, 0, 1, 525321, 0, 0, 0, 65536, 0, 0, 1, 0, 0, 1, 0, 0, 8, 0, 1, 0, 1024, 1, 0, 0, 65537, 0, 524288, 1, 1, 0, 1, 0, 0, 590857, 0, 8, 524288, 0, 0, 0, 1025, 1, 1025, 0, 0, 1, 1, 1, 1, 1]
+let pool : List Column := words.map (fun w r => w.testBit r)
+∀ (gs : List Gate) (o : Nat),
+    (∀ p : Fin 19, wire (gs.foldl step pool) o (p.val + 1) = true) →
+    wire (gs.foldl step pool) o 0 = false → 18 ≤ cost 0 pool gs

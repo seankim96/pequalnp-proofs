@@ -1,0 +1,9 @@
+let fits : {R : Type} → (R → Prop) → (R → Prop) → (R → Prop) → Prop := fun {_} pos read target => ∀ r, (pos r → target r → read r) ∧ (¬ pos r → read r → target r)
+∀ (R I : Type) (n k : Nat) (pos : R → Prop) (t : I → R → Prop)
+      (wire : Fin n → Nat → R → Prop),
+    (∀ j a b, a ≤ b → b ≤ k → ∀ r, wire j b r → wire j a r) →
+    ((∃ m : Fin n → Nat, (∀ j, m j ≤ k) ∧
+        ∀ i, fits pos (fun r => ∃ j, wire j (m j) r) (t i)) ↔
+     ∀ i (block : Fin n → I), ∃ m : Fin n → Nat, (∀ j, m j ≤ k) ∧
+       fits pos (fun r => ∃ j, wire j (m j) r) (t i) ∧
+       ∀ j, fits pos (fun r => ∃ d, wire d (m d) r) (t (block j)))

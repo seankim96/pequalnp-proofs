@@ -8,7 +8,9 @@ from itertools import combinations, combinations_with_replacement
 import json
 from pathlib import Path
 
+from order3_case35_first_or import packing
 from order3_case35_grouped_prefix_frontier import verify
+from order3_case35_h19_fifth_gate import guard_unions
 from order3_case35_h19_extend_census import raw_pool_keys
 from order3_case35_h19_masked_point_pairs import (
     census, dominates, frontier_bytes, parent_pool, prefix_sources, prove_common,
@@ -25,6 +27,42 @@ def save(output, name, data):
         raise ValueError(f"different content at {path}")
     path.write_bytes(gzip.compress(data, mtime=0))
     return sha256(data).hexdigest()
+
+
+def check_pivot_layouts(checked, base, old, certificate):
+    i, j, m = certificate["column"]
+    pivot, flags = certificate["packing"]
+    column = third_column(base, i, j, m)
+    _, _, _, independent, dependent = census(checked, i, j, m)
+    if dependent:
+        raise ValueError("independent-layout proof cannot discharge a dependent product")
+    # The next two ORs use old wires or guarded old wires in either order.
+    prefix = [*old, column]
+    choices = guard_unions(prefix)
+    guard = base[32]
+    free = set(prefix) | {w & guard for w in prefix}
+    layouts = 0
+    for product in independent:
+        operands = [w for w in choices if w & product == product]
+        count = 0
+        for a, b in combinations_with_replacement(operands, 2):
+            if a & b != product:
+                continue
+            if a == b or a in free or b in free:
+                raise ValueError("both independent OR outputs must be accounted for")
+            pool = [*prefix, a, b, product]
+            packing(pool + [w & guard for w in pool], (pivot, flags))
+            count += 1
+        if not count:
+            raise ValueError("product has no matching independent layout")
+        layouts += count
+    # Two fixed ORs and two variable ORs consume four of the nineteen.
+    # A support of size h at the false pivot needs at least h - 1 further ORs.
+    if len(flags) - 1 <= 19 - 4:
+        raise ValueError("pivot lower bound fits the remaining OR budget")
+    print("pivot column / products / layouts / row / further OR floor",
+          (i, j, m), len(independent), layouts, pivot, len(flags) - 1, flush=True)
+    return column
 
 
 def main(args):
@@ -64,6 +102,8 @@ def main(args):
         if left or dep:
             raise ValueError(f"unresolved third column {(i, j, m)}")
         known.append(third_column(base, i, j, m))
+    for path in args.pivot:
+        known.append(check_pivot_layouts(checked, base, old, json.loads(path.read_bytes())))
     archive_hash = save(args.output, f"case35-h19-postmask-ranks-{args.session}.json.gz",
                         serialize_pools(ranks))
     print("ranks / sha256", len(ranks), archive_hash, flush=True)
@@ -118,6 +158,8 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--case", nargs=3, type=int, action="append", required=True)
     parser.add_argument("--ledger", type=Path, action="append", default=[])
+    parser.add_argument("--pivot", type=Path, action="append", default=[],
+                        help="close residual independent OR layouts by a signed pivot packing")
     parser.add_argument("--skip-empty", action="store_true",
                         help="incorporate empty third columns until a nonempty frontier is found")
     main(parser.parse_args())
