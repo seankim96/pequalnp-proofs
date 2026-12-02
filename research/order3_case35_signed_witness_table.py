@@ -12,6 +12,8 @@ from order3_case35_h19_zero_twelve_certificates import BASE, POS
 
 ROOT = Path(__file__).resolve().parent
 CASES = {
+    147: ('16-36', 'PlaneCase35Sixteen36CircuitCover',
+          '080a45e4c6a22e4a66f44f1b6f0d26d8bc85be5441dc311f1913fcfb3c5a81f7'),
     140: ('15-36', 'PlaneCase35Fifteen36MaskedContext',
           '1722407ecc2bff26437534aedc2a6f14a9f128a03a24a175ec5c077a017c13f9'),
     139: ('15-36', 'PlaneCase35Fifteen36CircuitContext',
@@ -130,9 +132,9 @@ def main(checkpoint):
     def hit(a, b, t):
         return supplies(a, t, guard) or supplies(b, t, guard)
 
-    if checkpoint in (128, 134, 136, 139, 140):
+    if checkpoint in (128, 134, 136, 139, 140, 147):
         assignments = uniform_groups(left | right, records, first, guard,
-                                     verify_private=checkpoint in (134, 136))
+                                     verify_private=checkpoint in (134, 136, 147))
     else:
         groups = defaultdict(list)
         for product in sorted(left | right):
@@ -140,6 +142,14 @@ def main(checkpoint):
                           if hit(a,b,first) and hit(a,b,product)), key=lambda i: records[i][2])
             groups[chosen].append(product)
         assignments = sorted(groups.items())
+    if checkpoint == 147:
+        clauses = [frozenset(i for i, (a, b, floor) in enumerate(records)
+                             if floor >= 20 and hit(a, b, first) and hit(a, b, product))
+                   for product in sorted(left | right)]
+        forced = {next(iter(c)) for c in clauses if len(c) == 1}
+        if len(forced) != 23 or not all(forced & c for c in clauses):
+            raise ValueError('expected the 23 forced records to cover the full frontier')
+        print('forced and sufficient records for exclusion', sorted(i+1 for i in forced))
     blocks = []
     hist = Counter()
     for i, products in assignments:
@@ -187,7 +197,7 @@ def main(checkpoint):
   obtain ⟨x, hx, dx⟩ := selectWire _ _ _ anchor
   obtain ⟨y, hy, dy⟩ := selectWire _ _ _ (products p hp)
   exact transfer x y first p dx dy (allPairs x hx y hy)"""
-    if checkpoint in (128, 134, 136, 139, 140):
+    if checkpoint in (128, 134, 136, 139, 140, 147):
         definitions = [item for item in definitions if item[0] != 'hit']
         definitions.append(('choices', 'Nat → Nat → List Nat',
                             'fun a b => [a, a &&& guard, b, b &&& guard]'))
@@ -207,7 +217,7 @@ def main(checkpoint):
   intro F transfer h p hp
   exact transfer x y first p anchor (products p hp) h"""
     extra_source = ''
-    if checkpoint in (134, 136, 139, 140):
+    if checkpoint in (134, 136, 139, 140, 147):
         extra_source = """private theorem pointwise (x y i : Nat) (h : dom x y = true) :
     if i < 52 then y.testBit i ≤ x.testBit i else x.testBit i ≤ y.testBit i := by
   simp only [dom, Bool.and_eq_true, beq_iff_eq] at h
@@ -238,7 +248,7 @@ def main(checkpoint):
   by_cases small : i < 52 <;> simp only [small, if_true, if_false] at a b ⊢ <;>
     exact mono _ _ _ _ a b"""
     imports = 'import Init'
-    if checkpoint in (139, 140):
+    if checkpoint in (139, 140, 147):
         # Inline the previously checked evaluator induction to keep the proof standalone.
         transport = (ROOT.parent/'lean/PEqualNP/Research/PlaneSignedCircuitTransport.lean').read_text()
         imports, helpers = transport.split('namespace PEqualNP.Research\n', 1)
@@ -273,12 +283,19 @@ private theorem contextOrder (pre mid post : List Bool) {a b x y : Bool}
   dsimp only
   by_cases small : i < 52 <;> simp only [small, if_true, if_false] at a b ⊢ <;>
     exact readOrder (propagate C.gates ok (contextOrder pre mid post a b)) j"""
+    if checkpoint == 147:
+        # Check the cardinality and uniqueness of the covered columns in Lean.
+        prop = '(' + prop + """) ∧
+    (blocks.flatMap (fun row => row.2.2.2)).length = 119 ∧
+    (blocks.flatMap (fun row => row.2.2.2)).Nodup"""
+        body = '\n'.join('  ' + line for line in proof.splitlines())
+        proof = '  constructor\n  ·\n' + body + '\n  · decide'
     statement = ''.join(f'let {n} : {t} := {v}\n' for n,t,v in definitions) + prop+'\n'
     source = imports.rstrip() + '\n\nnamespace PEqualNP.Research\n\n'
     source += ''.join(f'private def {n} : {t} := {v}\n\n' for n,t,v in definitions)
     source += extra_source
     source += f'set_option maxRecDepth 8000 in\nset_option maxHeartbeats 8000000 in\ntheorem {name} :\n    {prop} := by\n{proof}\n\nend PEqualNP.Research\n'
-    replay_source(source, left | right, set(records), uniform=checkpoint in (128, 134, 136, 139, 140))
+    replay_source(source, left | right, set(records), uniform=checkpoint in (128, 134, 136, 139, 140, 147))
     (ROOT / 'statements' / (name+'.txt')).write_text(statement)
     (ROOT.parent / 'lean/PEqualNP/Research' / (name+'.lean')).write_text(source)
     print('independent / dependent / distinct',len(left),len(right),sum(hist.values()))
