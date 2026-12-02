@@ -1,0 +1,8 @@
+let mask : (Nat → Bool) → Bool → (Nat → Bool) → Nat → Bool := fun guard useGuard col i => col i && (!useGuard || guard i)
+let dominates : (Nat → Bool) → (Nat → Bool) → (Nat → Bool) → Prop := fun positive x y => ∀ i, if positive i then y i ≤ x i else x i ≤ y i
+let step : (Nat → Bool) → (Nat → Bool) → List (Nat → Bool) → List (Nat → Bool) → Prop := fun positive guard src dst => ∀ a ∈ src, ∃ b ∈ dst, ∃ m : Bool,
+    dominates positive (mask guard m b) a
+∀ (positive guard : Nat → Bool) (src dst : List (Nat → Bool)),
+    Relation.ReflTransGen (step positive guard) src dst →
+    ∀ a ∈ src, ∃ b ∈ dst, ∃ m : Bool, ∀ existing : Bool,
+      dominates positive (mask guard (m || existing) b) (mask guard existing a)
