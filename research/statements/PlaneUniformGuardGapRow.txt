@@ -1,0 +1,10 @@
+let covers : {R : Type} → (R → Prop) → (R → Prop) → (R → Prop) → Prop := fun {R} pos d t => ∀ r, (pos r → t r → d r) ∧ (¬ pos r → d r → t r)
+let safe : {R : Type} → (R → Prop) → (R → Prop) → (R → Prop) → Prop := fun {R} pos g t => ∀ r, pos r → t r → g r
+let flex : {R I : Type} → (R → Prop) → (R → Prop) → (R → Prop) → (I → R → Prop) → Prop := fun {R I} pos g d t => ∀ i, covers pos d (t i) ∨ covers pos (fun r => d r ∧ g r) (t i)
+let uniform : {R I : Type} → (R → Prop) → (R → Prop) → (R → Prop) → (I → R → Prop) → Prop := fun {R I} pos g d t => (∀ i, covers pos d (t i)) ∨ (∀ i, covers pos (fun r => d r ∧ g r) (t i))
+let gapRow : {R I : Type} → (R → Prop) → (R → Prop) → (I → R → Prop) → R → Prop := fun {R I} pos g t r => ¬ pos r ∧ ¬ g r ∧ (∃ i, ¬ safe pos g (t i)) ∧
+    (∃ i, ¬ t i r) ∧ ∀ i, ¬ safe pos g (t i) → t i r
+let sparse : {R I : Type} → (R → Prop) → (I → R → Prop) → R → R → Prop := fun {R I} pos t bad r => (pos r ∧ ∃ i, t i r) ∨ r = bad
+∀ (R I : Type) (pos g : R → Prop) (t : I → R → Prop),
+    (∀ d, flex pos g d t → (¬ uniform pos g d t ↔ ∃ r, d r ∧ gapRow pos g t r)) ∧
+    (∀ r, gapRow pos g t r → flex pos g (sparse pos t r) t ∧ ¬ uniform pos g (sparse pos t r) t)
