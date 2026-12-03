@@ -97,6 +97,19 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
     assert len(choices) == data["packing"]["second_choices"]
     digest = sha256(b"".join(w.to_bytes(65, "little") for w in choices)).hexdigest()
     assert digest == data["ordered_second_words_sha256"]
+    if "prefix_color_refinement" in data:
+        # Vertex types distinguish wires, positive tests and negative tests.
+        neighbors = [[43 + i for i in range(520) if w >> i & 1] for w in bank]
+        neighbors.extend([j for j, w in enumerate(bank) if w >> i & 1] for i in range(520))
+        colors = [0] * 43 + [1] * 52 + [2] * 468
+        rounds = []
+        while len(set(colors)) < len(colors):
+            keys = [(c, tuple(sorted(colors[j] for j in adj))) for c, adj in zip(colors, neighbors, strict=True)]
+            palette = {v: i for i, v in enumerate(sorted(set(keys)))}
+            assert len(palette) > len(set(colors))
+            colors = [palette[key] for key in keys]
+            rounds.append([len(set(part)) for part in (colors[:43], colors[43:95], colors[95:])])
+        assert rounds == data["prefix_color_refinement"]
     if "single_pivot_optima" in data:
         from order3_case35_initial_cover import FLAGS, cover_solver
         positives = [transpose(extended, i) for i in range(52)]
@@ -177,6 +190,9 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
                     verify_certificate((*extended, choices[r]), certs[source], 18)
             if recompute:
                 assert shared_packings(extended, choices, certs) == groups
+        if rank == 1869:
+            fixture = Path("research/PlaneGrant1869Second458.lean").read_text()
+            assert fixture == lean_instance((*extended, choices[458]), certs["458"])
         if instance is not None:
             print(lean_instance((*extended, choices[instance]), certs[str(instance)]), end="")
             return

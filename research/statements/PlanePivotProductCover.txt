@@ -1,0 +1,8 @@
+∀ (bank : List (Nat → Bool))
+    (ps ns : List Nat) (k : Nat),
+    (∃ ds : List (List (Nat → Bool)), ds.length ≤ k ∧
+      (∀ f ∈ ds, (∀ w ∈ f, w ∈ bank) ∧ (∀ n ∈ ns, f.all (fun w => w n) = false)) ∧
+      ∀ p ∈ ps, ds.any (fun f => f.all (fun w => w p)) = true) ↔
+    (∃ ds : List (List (Nat → Bool)), ds.length ≤ k ∧
+      (∀ f ∈ ds, List.Forall₂ (fun n w => w ∈ bank ∧ w n = false) ns f) ∧
+      ∀ p ∈ ps, ds.any (fun f => f.all (fun w => w p)) = true)
