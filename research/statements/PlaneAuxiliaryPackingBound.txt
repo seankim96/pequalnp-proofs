@@ -1,0 +1,11 @@
+∀ (base extra : List (Nat → Bool))
+    (ps : List Nat) (pivot : Nat),
+    (∀ i j : Fin ps.length, i ≠ j → ∀ w ∈ base,
+      w (ps.getD i.val 0) = true → w (ps.getD j.val 0) = true → w pivot = true) →
+    (∀ w ∈ extra, w pivot = false → ∀ i j : Fin ps.length,
+      w (ps.getD i.val 0) = true → w (ps.getD j.val 0) = true → i = j) →
+    ∀ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C →
+    (∀ p ∈ ps, C.eval ((base ++ extra).map (fun w => w p)) = true) →
+    C.eval ((base ++ extra).map (fun w => w pivot)) = false →
+    ps.length ≤ 1 + (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec
+      (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length

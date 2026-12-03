@@ -97,6 +97,31 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
     assert len(choices) == data["packing"]["second_choices"]
     digest = sha256(b"".join(w.to_bytes(65, "little") for w in choices)).hexdigest()
     assert digest == data["ordered_second_words_sha256"]
+    if "auxiliary_packings" in data:
+        packs = {int(row): points for row, points in data["auxiliary_packings"].items()}
+        flags = [transpose(extended, i) for i in range(52)]
+        for row, points in packs.items():
+            mask = transpose(extended, 52 + row)
+            assert 0 <= row < 468 and len(set(points)) == len(points) == 19
+            assert all(0 <= i < 52 for i in points)
+            assert all(not (flags[i] & flags[j] & ~mask) for i, j in combinations(points, 2))
+        groups = {"true": [], "sparse": [], "miss": []}
+        for r, word in enumerate(choices):
+            # Directly test that no pair acquires a shared bit absent on the pivot.
+            common = any((word >> (52 + n)) & 1 for n in packs)
+            compatible = any(all(not ((word >> i) & (word >> j) & 1)
+                                 for i, j in combinations(points, 2)) for points in packs.values())
+            groups["true" if common else "sparse" if compatible else "miss"].append(r)
+        assert data["auxiliary_groups"] == groups
+        if rank == 1862:
+            fixture = Path("research/PlaneGrant1862AuxiliaryExample.lean").read_text()
+            literals = [json.loads(xs) for xs in re.findall(r"\| (?:false|true) => (\[[^\n]+\])", fixture)]
+            assert literals == [[flags[i] for i in packs[n]] for n in (48, 377)]
+            pivots = [int(n) for n in re.findall(r"\| (?:false|true) => (\d+)", fixture)]
+            assert pivots == [transpose(extended, 52+n) for n in (48, 377)]
+            assert choices[771] == extended[30] | extended[42]
+            assert 771 in groups["sparse"]
+
     if "pivot_packings" in data:
         from order3_case35_pivot_packings import lean_instance, packings, verify_certificate
         certs = data["pivot_packings"]

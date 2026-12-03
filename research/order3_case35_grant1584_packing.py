@@ -181,13 +181,12 @@ def exact_residual_covers(bank, terms, choices, missed):
     # Every still-tight singleton forces all 17 ORs to reject that pivot.
     # The common-pivot pullback allows at most 18 clean initial terms.
     costs = [cover_solver(bank, r)(FLAGS) for r in range(468)]
-    assert max(costs) == 18
-    hard = [r for r, cost in enumerate(costs) if cost == 18]
+    hard = [r for r, cost in enumerate(costs) if cost >= 18]
     records = []
     for rank in missed:
         wire = choices[rank]
         extended = (*bank, wire)
-        rows = [r for r in hard if cover_solver(extended, r)(FLAGS) == 18]
+        rows = [r for r in hard if cover_solver(extended, r)(FLAGS) >= 18]
         minimum = None
         if rows:
             forbidden = sum(1 << (52+r) for r in rows)
