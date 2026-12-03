@@ -124,6 +124,14 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
             for batch in pool.map(solve, range(0, len(choices), 12)):
                 assert all(row == records[row[0]] for row in batch)
     remaining = {r for r, _, v in records if v is None or v <= 18}
+    if "one_slack_colorings" in data:
+        from order3_case35_pivot_coloring import probe
+        colorings = data["one_slack_colorings"]
+        assert set(map(int, colorings)) == remaining
+        if recompute:
+            for r in sorted(remaining):
+                rebuilt = probe((*extended, choices[r]), data["color_budget"], data["color_node_limit"])
+                assert {"rank": r, **json.loads(json.dumps(rebuilt))} == colorings[str(r)]
     unresolved = set(before)
     donors = {w: r for r, w in enumerate(first) if r not in unresolved}
     swaps = {r: donors[choices[r]] for r in remaining if choices[r] in donors}
