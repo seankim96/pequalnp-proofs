@@ -2,9 +2,10 @@
 import argparse
 import gzip
 import json
-from functools import partial
+from functools import partial, reduce
 from itertools import combinations_with_replacement
 from multiprocessing import Pool
+from operator import and_
 from pathlib import Path
 
 from order3_case35_delayed_or_cover import add_generator
@@ -27,10 +28,13 @@ def direct_children(path, *, base, terms, pivots, cap):
 
     # Shrinking a cover by one at a tight pivot requires both operands to
     # contribute a positive flag. Terms with no flags can be omitted.
-    if not tight:
-        raise ValueError("missing tight pivot")
     for wire in path:
         terms = add_generator(terms, wire)
+    # With no tight pivot, zero-support operands must also be represented.
+    # The meet of the whole bank is a legal term and dominates every such
+    # operand: it adds no true negative and has all of its (empty) positives.
+    if not tight and bank:
+        terms = terms | {reduce(and_, bank)}
     forbidden = sum(1 << (52 + row) for row, _ in tight)
     operands = [w for w in terms if not w & forbidden]
     live = {a | b for a, b in combinations_with_replacement(operands, 2)}

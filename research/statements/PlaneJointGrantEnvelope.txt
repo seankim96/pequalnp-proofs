@@ -1,0 +1,14 @@
+let Col := List Bool → Bool
+let dom (P N : Col) (a b : Col) := ∀ x,
+  (P x = true → a x = true → b x = true) ∧ (N x = true → b x = true → a x = true)
+let env (P : Col) (gs : List Col) : Col := fun x =>
+  if P x then gs.any (fun g => g x) else gs.all (fun g => g x)
+let meet (fs : List Col) : Col := fun x => fs.all (fun w => w x)
+let eligible (P z w : Col) := ∀ x, P x = true → z x = true → w x = true
+let factors (P z : Col) (bank : List Col) := bank.filter
+  (fun w => @decide (eligible P z w) (Classical.propDecidable _))
+∀ (P N : Col), (∀ x, P x = true → N x = false) →
+  ∀ (gs bank : List Col),
+    (∀ w, dom P N (env P gs) w ↔ ∀ g ∈ gs, dom P N g w) ∧
+    ((∀ g ∈ gs, dom P N g (meet (factors P (env P gs) bank))) ↔
+      ∃ fs : List Col, (∀ w ∈ fs, w ∈ bank) ∧ ∀ g ∈ gs, dom P N g (meet fs))
