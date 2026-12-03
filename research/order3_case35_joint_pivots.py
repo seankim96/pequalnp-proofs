@@ -7,7 +7,7 @@ def canonical_cover(operands):
     return cover_solver({w & FLAGS for w in operands}, 0)
 
 
-def direct_cover(bank, pivots):
+def initial_supports(bank, pivots):
     # A conjunction false on every pivot contains a false factor for each.
     # Independently intersect one such factor per row, keeping maximal flag sets.
     supports = {FLAGS}
@@ -18,6 +18,31 @@ def direct_cover(bank, pivots):
         for mask in sorted(candidates, key=int.bit_count, reverse=True):
             if mask and not any(mask & s == mask for s in supports):
                 supports.add(mask)
+    return supports
+
+
+def direct_cover(bank, pivots):
+    return support_cover(initial_supports(bank, pivots))
+
+
+def factorized_solver(base):
+    # Reuse old-bank conjunction supports for identical residual pivot sets.
+    @lru_cache(maxsize=512)
+    def old(rows):
+        return initial_supports(base, rows)
+
+    def solve(path, pivots):
+        products = {(FLAGS, tuple(pivots))}
+        for wire in path:
+            products |= {(flags & wire, tuple(r for r in rows if wire >> (52 + r) & 1))
+                         for flags, rows in products}
+        supports = {flags & term for flags, rows in products for term in old(rows)}
+        return support_cover(supports)
+
+    return solve
+
+
+def support_cover(supports):
     by_flag = [[s for s in supports if s >> i & 1] for i in range(52)]
 
     @lru_cache(None)

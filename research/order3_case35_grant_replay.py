@@ -15,17 +15,25 @@ from order3_case35_initial_cover import FLAGS, cover_solver
 from order3_case35_grant_search import maximal
 
 
-def direct_children(path, *, base, terms, pivots, cap, joint=False):
+def direct_children(path, *, base, terms, pivots, cap, joint=False, row_solver=None, joint_solver=None):
     bank = base + path
     tight = []
     for row in pivots:
-        solve = cover_solver(bank, row)
+        solve = cover_solver(bank, row) if row_solver is None else row_solver(path, row)
         size = solve(FLAGS)
         if size > cap + 1:
             return 0, []
         if size > cap:
             tight.append((row, solve))
 
+    bounds = [solve for _, solve in tight]
+    if joint and len(tight) >= 2:
+        from order3_case35_joint_pivots import direct_cover
+        rows = [r for r, _ in tight]
+        together = direct_cover(bank, rows) if joint_solver is None else joint_solver(path, rows)
+        if together(FLAGS) > cap + 1:
+            return 0, []
+        bounds.append(together)
     # Shrinking a cover by one at a tight pivot requires both operands to
     # contribute a positive flag. Terms with no flags can be omitted.
     for wire in path:
@@ -37,13 +45,6 @@ def direct_children(path, *, base, terms, pivots, cap, joint=False):
         terms = terms | {reduce(and_, bank)}
     forbidden = sum(1 << (52 + row) for row, _ in tight)
     operands = [w for w in terms if not w & forbidden]
-    bounds = [solve for _, solve in tight]
-    if joint and len(tight) >= 2:
-        from order3_case35_joint_pivots import direct_cover
-        together = direct_cover(bank, [r for r, _ in tight])
-        if together(FLAGS) > cap + 1:
-            return 0, []
-        bounds.append(together)
     live = {a | b for a, b in combinations_with_replacement(operands, 2)}
     for solve in bounds:
         live = {w for w in live if solve(FLAGS & ~w) < cap}

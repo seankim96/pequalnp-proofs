@@ -1,0 +1,9 @@
+let Col := List Bool → Bool
+let meet (fs : List Col) : Col := fun x => fs.all (fun w => w x)
+let fromBank (bank fs : List Col) : Prop := ∀ w ∈ fs, w ∈ bank
+let clean (neg w : Col) : Prop := ∀ x, neg x = true → w x = false
+∀ (neg z : Col) (base extra : List Col),
+  (∃ fs, fromBank (base ++ extra) fs ∧ clean neg z ∧ z = meet fs) ↔
+  ∃ old added, fromBank base old ∧ fromBank extra added ∧
+    clean (fun x => neg x && meet added x) (meet old) ∧
+    z = fun x => meet old x && meet added x
