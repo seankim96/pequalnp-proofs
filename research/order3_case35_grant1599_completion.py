@@ -8,7 +8,9 @@ from itertools import combinations, combinations_with_replacement
 import json
 from pathlib import Path
 import re
+import signal
 
+from order3_case35_first_or_batch import replay, timeout_handler
 from order3_case35_first_or_envelopes import canonical_terms
 from order3_case35_grant1584_exchange import limit_memory, projected
 from order3_case35_grant1584_packing import exact_residual_covers, transpose
@@ -19,8 +21,8 @@ LEDGER = Path("research/results/case35-grant1599-complete-172.json.gz")
 LEAN = Path("lean/PEqualNP/Research/PlaneGrant1599CommonTrue.lean")
 
 
-def verify_packing(bank, choices, cert):
-    source = LEAN.read_text()
+def verify_packing(bank, choices, cert, lean=LEAN):
+    source = lean.read_text()
 
     def literal(name):
         match = re.search(rf"def {name} : List Nat := (\[[^\]]*\])", source)
@@ -36,6 +38,20 @@ def verify_packing(bank, choices, cert):
         pack = [pos[j] for j in indices]
         assert literal(f"pack{i}") == pack
         assert all(any((x & y & ~n) == 0 for n in pivots) for x, y in combinations(pack, 2))
+    if "witnesses" in cert:
+        mask = sum(1 << (52 + r) for r in rows)
+        flags = (1 << 52) - 1
+        matches = {}
+        for rank, w in enumerate(choices):
+            factors = [i for i, col in enumerate(bank) if (w & flags) & ~col == 0]
+            witness = (1 << 520) - 1
+            for i in factors:
+                witness &= bank[i]
+            if witness & mask & ~w == 0:
+                assert w & flags & ~witness == 0
+                matches[str(rank)] = factors
+        assert cert["witnesses"] == matches
+        return
     assert all(bank[13] >> (52 + r) & 1 or bank[22] >> (52 + r) & 1 for r in rows)
     hits = sum(all(w >> (52 + r) & 1 for r in rows) for w in choices)
     assert hits == cert["second_hits"]
@@ -46,8 +62,23 @@ def exact_batch(start, bank, terms, choices):
     return exact_residual_covers(bank, terms, choices, ranks)["records"]
 
 
-def audit(recompute):
-    data = json.loads(gzip.decompress(LEDGER.read_bytes()))
+def raw_replay(record, bank, choices):
+    rank, rows = record["rank"], record["rows"]
+    mask = (1 << 52) - 1 | sum(1 << (52 + r) for r in rows)
+    small = tuple(w & mask for w in (*bank, choices[rank]))
+    signal.signal(signal.SIGALRM, timeout_handler)
+    signal.alarm(45)
+    try:
+        return replay(small, 4, joint=True, factorize=False, ors=17, rows=rows,
+                      residual_rows=False)
+    except (TimeoutError, MemoryError):
+        return "UNKNOWN"
+    finally:
+        signal.alarm(0)
+
+
+def audit(recompute, checkpoint=LEDGER, run_raw=False):
+    data = json.loads(gzip.decompress(checkpoint.read_bytes()))
     prior_blob = Path(data["prior_checkpoint"]).read_bytes()
     assert sha256(prior_blob).hexdigest() == data["prior_sha256"]
     prior = json.loads(gzip.decompress(prior_blob))
@@ -55,16 +86,22 @@ def audit(recompute):
     assert sha256(raw).hexdigest() == prior["parent_inflated_sha256"] == data["parent_inflated_sha256"]
     first = [int(x, 16) for x in json.loads(raw)]
     bank = tuple(parent_pool())
-    assert first[1599] == bank[13] | bank[22]
+    rank = data["packing"]["first"]
+    i, j = data.get("first_operands", [13, 22])
+    assert first[rank] == bank[i] | bank[j]
     before = prior["remaining_indices"]
-    assert 1599 in before and [r for r in before if r != 1599] == data["remaining_indices"]
-    extended = (*bank, first[1599])
+    assert rank in before and [r for r in before if r != rank] == data["remaining_indices"]
+    extended = (*bank, first[rank])
     _, terms = canonical_terms(extended)
     choices = maximal({a | b for a, b in combinations_with_replacement(terms, 2)})
     assert len(choices) == data["packing"]["second_choices"]
     digest = sha256(b"".join(w.to_bytes(65, "little") for w in choices)).hexdigest()
     assert digest == data["ordered_second_words_sha256"]
-    verify_packing(bank, choices, data["common_true"])
+    if "conjunction_envelope" in data:
+        proof = LEAN.with_name("PlaneGrant1796ConjunctionEnvelope.lean")
+        verify_packing(extended, choices, data["conjunction_envelope"], proof)
+    else:
+        verify_packing(bank, choices, data["common_true"])
     records = data["residual_records"]
     assert [r for r, _, _ in records] == list(range(len(choices)))
     if recompute:
@@ -89,6 +126,13 @@ def audit(recompute):
                 if rec["verdict"] == "UNKNOWN":
                     raise RuntimeError(f"rank {rec['rank']}: UNKNOWN ({rec['reason']})")
                 assert rec == expected
+    if run_raw:
+        solve = partial(raw_replay, bank=extended, choices=choices)
+        with ProcessPoolExecutor(2, initializer=limit_memory) as pool:
+            for rec, frontier in zip(logs, pool.map(solve, logs), strict=True):
+                if frontier == "UNKNOWN":
+                    raise RuntimeError(f"rank {rec['rank']}: UNKNOWN in raw replay")
+                assert frontier == rec["primary"]
     print(f"{len(choices)-len(remaining)} residual, {len(swaps)} exchange, {len(jobs)} projected; "
           f"{len(data['remaining_indices'])} first choices remain")
 
@@ -96,4 +140,7 @@ def audit(recompute):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--recompute", action="store_true", help="rerun cover DPs and both projected traversals")
-    audit(parser.parse_args().recompute)
+    parser.add_argument("--checkpoint", type=Path, default=LEDGER)
+    parser.add_argument("--raw-replay", action="store_true", help="also repeat projections without factorization")
+    args = parser.parse_args()
+    audit(args.recompute, args.checkpoint, args.raw_replay)
