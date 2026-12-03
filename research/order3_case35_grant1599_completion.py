@@ -77,7 +77,7 @@ def raw_replay(record, bank, choices):
         signal.alarm(0)
 
 
-def audit(recompute, checkpoint=LEDGER, run_raw=False):
+def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
     data = json.loads(gzip.decompress(checkpoint.read_bytes()))
     prior_blob = Path(data["prior_checkpoint"]).read_bytes()
     assert sha256(prior_blob).hexdigest() == data["prior_sha256"]
@@ -97,7 +97,21 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False):
     assert len(choices) == data["packing"]["second_choices"]
     digest = sha256(b"".join(w.to_bytes(65, "little") for w in choices)).hexdigest()
     assert digest == data["ordered_second_words_sha256"]
-    if "conjunction_envelope" in data:
+    if "pivot_packings" in data:
+        from order3_case35_pivot_packings import lean_instance, packings, verify_certificate
+        certs = data["pivot_packings"]
+        assert set(map(int, certs)) == {r for r, _, minimum in data["residual_records"]
+                                       if minimum is not None and minimum > 18}
+        for r, cert in certs.items():
+            verify_certificate((*extended, choices[int(r)]), cert, 18)
+        if instance is not None:
+            print(lean_instance((*extended, choices[instance]), certs[str(instance)]), end="")
+            return
+        if recompute:
+            found = packings(extended, choices, data["residual_records"],
+                             node_limit=data["certificate_search_node_cap"])
+            assert json.loads(json.dumps(found)) == certs
+    elif "conjunction_envelope" in data:
         proof = LEAN.with_name("PlaneGrant1796ConjunctionEnvelope.lean")
         verify_packing(extended, choices, data["conjunction_envelope"], proof)
     else:
@@ -142,5 +156,6 @@ if __name__ == "__main__":
     parser.add_argument("--recompute", action="store_true", help="rerun cover DPs and both projected traversals")
     parser.add_argument("--checkpoint", type=Path, default=LEDGER)
     parser.add_argument("--raw-replay", action="store_true", help="also repeat projections without factorization")
+    parser.add_argument("--emit-instance", type=int, help="emit a concrete Lean proof for a packing rank")
     args = parser.parse_args()
-    audit(args.recompute, args.checkpoint, args.raw_replay)
+    audit(args.recompute, args.checkpoint, args.raw_replay, args.emit_instance)
