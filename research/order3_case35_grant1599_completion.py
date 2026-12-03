@@ -62,12 +62,12 @@ def exact_batch(start, bank, terms, choices):
     return exact_residual_covers(bank, terms, choices, ranks)["records"]
 
 
-def raw_replay(record, bank, choices):
+def raw_replay(record, bank, choices, seconds=45):
     rank, rows = record["rank"], record["rows"]
     mask = (1 << 52) - 1 | sum(1 << (52 + r) for r in rows)
     small = tuple(w & mask for w in (*bank, choices[rank]))
     signal.signal(signal.SIGALRM, timeout_handler)
-    signal.alarm(45)
+    signal.alarm(seconds)
     try:
         return replay(small, 4, joint=True, factorize=False, ors=17, rows=rows,
                       residual_rows=False)
@@ -190,6 +190,41 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
                     verify_certificate((*extended, choices[r]), certs[source], 18)
             if recompute:
                 assert shared_packings(extended, choices, certs) == groups
+        if "signed_envelopes" in data:
+            from order3_case35_initial_cover import FLAGS
+            envelopes = data["signed_envelopes"]
+            assert set(envelopes) == set(data["shared_packings"])
+            for source, bins in envelopes.items():
+                assert sorted(r for _, ranks in bins for r in ranks) == data["shared_packings"][source]
+                for encoded, ranks in bins:
+                    assert ranks
+                    union, intersection = 0, (1 << 520) - 1
+                    for r in ranks:
+                        union |= choices[r]
+                        intersection &= choices[r]
+                    envelope = (union & FLAGS) | (intersection & ~FLAGS)
+                    assert envelope == int(encoded, 16)
+                    verify_certificate((*extended, envelope), certs[source], 18)
+            size, source, index = max((len(ranks), source, i) for source, bins in envelopes.items()
+                                      for i, (_, ranks) in enumerate(bins))
+            assert size == 865
+            envelope = int(envelopes[source][index][0], 16)
+            bank45 = (*extended, envelope)
+            positives = [transpose(bank45, row) for row in range(52)]
+            pivots = [transpose(bank45, 52 + row) for row, _ in certs[source]["single"]]
+            statement = Path("research/statements/PlaneGrant1870EnvelopeBound.txt").read_text()
+            assert statement.startswith(f"let ps : List Nat := {positives}\n  let ns : List Nat := {pivots}\n")
+        if "all_true_pivot_groups" in data:
+            from order3_case35_initial_cover import FLAGS
+            counted = set()
+            for source, (rows, ranks) in data["all_true_pivot_groups"].items():
+                cert = certs[source]
+                assert rows == sorted(n for n, _ in cert["single"])
+                mask = sum(1 << (52 + n) for n in rows)
+                verify_certificate((*extended, FLAGS | mask), cert, 18)
+                assert set(ranks).isdisjoint(counted)
+                assert ranks == [i for i, w in enumerate(choices) if i not in counted and w & mask == mask]
+                counted.update(ranks)
         if rank == 1869:
             fixture = Path("research/PlaneGrant1869Second458.lean").read_text()
             assert fixture == lean_instance((*extended, choices[458]), certs["458"])
@@ -238,7 +273,7 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
                     raise RuntimeError(f"rank {rec['rank']}: UNKNOWN ({rec['reason']})")
                 assert rec == expected
     if run_raw:
-        solve = partial(raw_replay, bank=extended, choices=choices)
+        solve = partial(raw_replay, bank=extended, choices=choices, seconds=data.get("audit_raw_seconds", 45))
         with ProcessPoolExecutor(2, initializer=limit_memory) as pool:
             for rec, frontier in zip(logs, pool.map(solve, logs), strict=True):
                 if frontier == "UNKNOWN":
