@@ -1,0 +1,33 @@
+import PEqualNP.Research.PlanePivotSignatureCapacity
+
+/-! First OR 1861, second OR 486.  The 45-bit rows include the two granted ORs.
+The four negative rows in original test order are 244, 250, 251 and 254. -/
+private def positives : List Nat := [17593326903297, 1140858882, 2281709576, 2281710080, 67125250, 4294983684, 16400, 17408, 21474869252, 402685960, 32800, 34816, 134283272, 65552, 4295032896, 69632, 20410288701441, 2748779200528, 2748779200544, 7146825711744, 67371010, 262176, 4295229504, 8796093284608, 20345260605444, 20345260605504, 24739012149376, 20341099856384, 3298670149640, 7696582443136, 12094628954368, 3298535932928, 8796095119376, 8796095119616, 8796229337600, 8796095121408, 4194336, 138412544, 4195328, 4198400, 17729700495361, 4303355968, 8389632, 8390656, 3307208704002, 7696598171776, 3298551662592, 3298551664640, 17867164614657, 38688260100, 8796126576896, 33558528]
+private def negatives : List Nat := [29708775375681, 12648829829960, 12666278152000, 12648829880068]
+
+example (C : PEqualNP.CircuitLowerBounds.Circuit) (hm : PEqualNP.MetaComplexity.Monotone2 C)
+    (hp : ∀ p ∈ positives, C.eval ((List.range 45).map (fun j => p.testBit j)) = true)
+    (hn : ∀ n ∈ negatives, C.eval ((List.range 45).map (fun j => n.testBit j)) = false) :
+    18 ≤ (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec
+      (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length := by
+  obtain ⟨sig, lengths, cap⟩ := PEqualNP.Research.PlanePivotSignatureCapacity 45 positives negatives C hm hp hn
+  by_contra small
+  have zeros (n : Nat) (member : n ∈ negatives) : sig n = List.replicate 17 false := by
+    have bound : 18 ≤ 1 + (sig n).count false := by
+      apply cap [n] n 18 (by simpa) (by simp)
+      simp only [negatives,List.mem_cons,List.not_mem_nil,or_false] at member
+      rcases member with rfl | rfl | rfl | rfl
+      · exact ⟨[8796126576896, 3298551664640, 7696598171776, 4303355968, 138412544, 8796229337600, 12094628954368, 8796093284608, 20341099856384, 4295032896, 3298551662592, 32800, 402685960, 17408, 16400, 21474869252, 3307208704002, 2281710080], by decide, by decide⟩
+      · exact ⟨[8796126576896, 3298551664640, 3298551662592, 4303355968, 138412544, 8796229337600, 12094628954368, 20341099856384, 8796093284608, 7696598171776, 2748779200544, 4295032896, 402685960, 17408, 2748779200528, 4294983684, 3307208704002, 2281710080], by decide, by decide⟩
+      · exact ⟨[8796126576896, 3298551664640, 8389632, 4195328, 8796229337600, 3298535932928, 20341099856384, 3307208704002, 8796093284608, 7696598171776, 2748779200528, 4295032896, 3298551662592, 2748779200544, 402685960, 21474869252, 17408, 2281710080], by decide, by decide⟩
+      · exact ⟨[8796126576896, 3298551662592, 8389632, 4195328, 8796229337600, 3298535932928, 20341099856384, 3307208704002, 8796093284608, 7696598171776, 2748779200544, 3298551664640, 4295032896, 2748779200528, 134283272, 21474869252, 17408, 2281710080], by decide, by decide⟩
+    have len := lengths n
+    have le := List.count_le_length (a := false) (l := sig n)
+    have eq : (sig n).count false = (sig n).length := by omega
+    have sat : (sig n).count false = 17 := by omega
+    simpa [sat] using (List.replicate_count_eq_of_count_eq_length eq).symm
+  have pivot : 29708775375681 ∈ negatives := by decide
+  have bound := cap negatives 29708775375681 19 (by simp)
+    (fun n hn' => (zeros n hn').trans (zeros _ pivot).symm)
+    ⟨[8796126576896, 8389632, 4195328, 8796229337600, 3298535932928, 8796093284608, 7696598171776, 20341099856384, 3298551664640, 4295032896, 134283272, 3298551662592, 2748779200544, 402685960, 21474869252, 17408, 2748779200528, 4294983684, 3307208704002], by decide, by decide⟩
+  simp [zeros _ pivot] at bound
