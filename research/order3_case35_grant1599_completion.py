@@ -97,6 +97,45 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
     assert len(choices) == data["packing"]["second_choices"]
     digest = sha256(b"".join(w.to_bytes(65, "little") for w in choices)).hexdigest()
     assert digest == data["ordered_second_words_sha256"]
+    if "single_pivot_optima" in data:
+        from order3_case35_initial_cover import FLAGS, cover_solver
+        positives = [transpose(extended, i) for i in range(52)]
+        certificates = data["single_pivot_optima"]
+        assert len(certificates) == 468
+        for n, (ids, status, pack) in enumerate(certificates):
+            pivot = transpose(extended, 52+n)
+            assert ids and len(ids) == len(set(ids))
+            assert all(0 <= i < len(extended) and not (pivot >> i & 1) for i in ids)
+            assert all(any(p >> i & 1 for i in ids) for p in positives)
+            assert status == "FOUND" and len(set(pack)) == len(pack) == len(ids)
+            assert all(0 <= i < 52 for i in pack)
+            assert all(not (positives[i] & positives[j] & ~pivot) for i, j in combinations(pack, 2))
+            if recompute:
+                assert len(ids) == cover_solver(extended, n)(FLAGS)
+        if rank == 1867:
+            fixture = Path("research/PlaneGrant1867SinglePivotExact.lean").read_text()
+            ids, _, pack = certificates[46]
+            literals = [json.loads(line) for line in re.findall(
+                r"private def (?:positives|packed) : List Nat := (\[[^\n]+\])", fixture)]
+            assert literals == [positives, [positives[i] for i in pack]]
+            assert f"private def pivot : Nat := {transpose(extended, 52 + 46)}\n" in fixture
+            gates = [(int(a), int(b)) for a, b in re.findall(r"⟨\.or, \[(\d+), (\d+)\]⟩", fixture)]
+            assert gates == [(ids[0] if k == 0 else len(extended) + k - 1, w)
+                             for k, w in enumerate(ids[1:])]
+            assert len(gates) == 17
+    if "first_joint_pair_probe" in data:
+        from order3_case35_joint_pivots import direct_cover
+        probe = data["first_joint_pair_probe"]
+        rows = probe["rows"]
+        assert rows == [i for i, (ids, _, _) in enumerate(data["single_pivot_optima"]) if len(ids) == 18]
+        classes = probe["color_classes"]
+        assert sorted(i for c in classes for i in c) == rows
+        assert [(a, b) for a, b, _ in probe["joint_minima"]] == list(combinations(rows, 2))
+        assert probe["edge_threshold"] == 20 and len(classes) == 11
+        for a, b, value in probe["joint_minima"]:
+            if recompute:
+                assert direct_cover(extended, (a, b))(FLAGS) == value
+            assert value < 20 or all(a not in c or b not in c for c in classes)
     if "auxiliary_packings" in data:
         packs = {int(row): points for row, points in data["auxiliary_packings"].items()}
         flags = [transpose(extended, i) for i in range(52)]
