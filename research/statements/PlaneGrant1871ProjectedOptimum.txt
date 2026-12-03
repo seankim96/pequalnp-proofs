@@ -1,0 +1,10 @@
+let ps : List Nat := [1140858881, 1140858882, 2281709576, 2281710080, 67125250, 4294983684, 16400, 17408, 8817567891460, 8796495708168, 8796093055008, 8796093057024, 134283272, 65552, 4295032896, 69632, 2818102657025, 2748779200528, 2748779200544, 7146825711744, 67371010, 262176, 4295229504, 262400, 2753074561028, 2753074561088, 7146826104960, 2748913811968, 3298670149640, 7696582443136, 3298535932160, 3298535932928, 8796095119376, 8796095119616, 8796229337600, 8796095121408, 4194336, 138412544, 4195328, 4198400, 137514450945, 4303355968, 8389632, 8390656, 3307208704002, 7696598171776, 3298551662592, 3298551664640, 274978570241, 38688260100, 33554688, 33558528]
+  let ns : List Nat := [12666866405954, 11566953174082, 12666465849410, 11601747019330, 3887718337090, 12701259694658, 8852030391490, 11601346462786]
+  let evalRow := fun (C : PEqualNP.CircuitLowerBounds.Circuit) (x : Nat) =>
+    C.eval ((List.range 44).map (fun j => x.testBit j))
+  let separates := fun C => (∀ p ∈ ps, evalRow C p = true) ∧ (∀ n ∈ ns, evalRow C n = false)
+  let cost := fun (C : PEqualNP.CircuitLowerBounds.Circuit) => (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length
+  (∃ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C ∧
+    separates C ∧ cost C = 18 ∧ C.gates.length = 22) ∧
+  ∀ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C →
+    separates C → 18 ≤ cost C

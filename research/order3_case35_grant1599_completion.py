@@ -110,6 +110,9 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
             colors = [palette[key] for key in keys]
             rounds.append([len(set(part)) for part in (colors[:43], colors[43:95], colors[95:])])
         assert rounds == data["prefix_color_refinement"]
+    if "dnf_projection" in data:
+        from order3_case35_grant1871_projection import verify_projection
+        verify_projection(extended, data["dnf_projection"], recompute)
     if "single_pivot_optima" in data:
         from order3_case35_initial_cover import FLAGS, cover_solver
         positives = [transpose(extended, i) for i in range(52)]
