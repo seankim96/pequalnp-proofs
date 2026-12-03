@@ -1,0 +1,6 @@
+  ∀ (C : PEqualNP.CircuitLowerBounds.Circuit), PEqualNP.MetaComplexity.Monotone2 C →
+  ∀ (rows : Nat → List Bool) (target : Nat → Bool) (family : List (Nat → Bool))
+    (f : Nat → Bool), f ∈ family →
+    (∀ r, C.eval (rows r ++ [f r]) = target r) →
+    ∀ r, C.eval (rows r ++ [if target r then family.any (fun w => w r)
+                            else family.all (fun w => w r)]) = target r
