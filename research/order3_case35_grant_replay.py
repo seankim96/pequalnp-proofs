@@ -1,0 +1,82 @@
+"""Replay the remaining 18-OR search by direct conjunction and set-cover enumeration."""
+import argparse
+import gzip
+import json
+from functools import partial
+from itertools import combinations_with_replacement
+from multiprocessing import Pool
+from pathlib import Path
+
+from order3_case35_delayed_or_cover import add_generator
+from order3_case35_first_or_envelopes import dominates
+from order3_case35_h19_masked_point_pairs import parent_pool
+from order3_case35_initial_cover import FLAGS, cover_solver
+from order3_case35_grant_search import maximal
+
+
+def direct_children(path, *, base, terms, pivots, cap):
+    bank = base + path
+    tight = []
+    for row in pivots:
+        solve = cover_solver(bank, row)
+        size = solve(FLAGS)
+        if size > cap + 1:
+            return 0, []
+        if size > cap:
+            tight.append((row, solve))
+
+    # Shrinking a cover by one at a tight pivot requires both operands to
+    # contribute a positive flag. Terms with no flags can be omitted.
+    if not tight:
+        raise ValueError("missing tight pivot")
+    for wire in path:
+        terms = add_generator(terms, wire)
+    forbidden = sum(1 << (52 + row) for row, _ in tight)
+    operands = [w for w in terms if not w & forbidden]
+    live = {a | b for a, b in combinations_with_replacement(operands, 2)}
+    for _, solve in tight:
+        live = {w for w in live if solve(FLAGS & ~w) < cap}
+        if not live:
+            break
+    maxima = maximal(live)
+    assert all(any(dominates(v, w) for v in maxima) for w in live)
+    return len(live), [tuple(sorted((*path, w))) for w in maxima]
+
+
+def replay(index, depth, archive, workers):
+    grants = json.loads(gzip.decompress(archive.read_bytes()))
+    base = (*parent_pool(), int(grants[index], 16))
+    sizes = [cover_solver(base, r)(FLAGS) for r in range(468)]
+    assert max(sizes) > depth
+    terms = set()
+    for w in base:
+        terms = add_generator(terms, w)
+    banks = {()}
+    with Pool(workers) as pool:
+        for level in range(1, depth + 1):
+            cap = 19 - level
+            # Adding generators cannot increase a cover size.
+            pivots = [r for r, size in enumerate(sizes) if size > cap]
+            children = partial(direct_children, base=base, terms=terms, pivots=pivots, cap=cap)
+            following = set()
+            total = 0
+            for count, states in pool.imap_unordered(children, banks, chunksize=16):
+                total += count
+                following.update(states)
+            print("depth / parent banks / raw admissible extensions / maximal successor banks",
+                  level, len(banks), total, len(following), flush=True)
+            if not following:
+                return
+            banks = following
+    raise ValueError("search remains open")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("index", type=int)
+    ap.add_argument("--depth", type=int, default=5)
+    ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--archive", type=Path,
+                    default=Path("research/results/case35-first-or-envelopes-160.json.gz"))
+    args = ap.parse_args()
+    replay(args.index, args.depth, args.archive, args.workers)
