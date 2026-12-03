@@ -1,0 +1,10 @@
+let positives : List Nat := [26389419925505, 26389419925506, 26390560776200, 26390560776704, 67125250, 4294983684, 16400, 17408, 21474869252, 402685960, 32800, 34816, 134283272, 65552, 4295032896, 17592186114048, 2818102657025, 2748779200528, 2748779200544, 33535104778368, 67371010, 262176, 4295229504, 262400, 2753074561028, 2753074561088, 33535105171584, 2748913811968, 3298670149640, 34084861509760, 3298535932160, 3298535932928, 2097168, 2097408, 136315392, 2099200, 4194336, 138412544, 4195328, 17592190242816, 137514450945, 4303355968, 8389632, 8390656, 3307208704002, 34084877238400, 3298551662592, 20890737709056, 274978570241, 38688260100, 33554688, 17592219602944]
+let pivots : List Nat := [21462959428162, 21445378969670, 21462558871618, 21445519479302, 21441492980226, 21445387358214]
+(∀ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C →
+  (∀ p ∈ positives, C.eval ((List.range 45).map (fun j => p.testBit j)) = true) →
+  (∀ n ∈ pivots, C.eval ((List.range 45).map (fun j => n.testBit j)) = false) →
+  17 ≤ (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length) ∧
+  (∃ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C ∧
+  (∀ p ∈ positives, C.eval ((List.range 45).map (fun j => p.testBit j)) = true) ∧
+  (∀ n ∈ pivots, C.eval ((List.range 45).map (fun j => n.testBit j)) = false) ∧
+  (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length = 17 ∧ C.size = 20)

@@ -1,0 +1,10 @@
+∀ (C : PEqualNP.CircuitLowerBounds.Circuit) (n i j : Nat),
+  PEqualNP.MetaComplexity.Monotone2 C → i < n → j < n →
+  ∃ D : PEqualNP.CircuitLowerBounds.Circuit,
+    PEqualNP.MetaComplexity.Monotone2 D ∧ D.size = C.size + 1 ∧
+    (D.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec (motive := fun _ => Bool)
+      false true false (fun _ => false) false g.op)).length =
+    (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec (motive := fun _ => Bool)
+      false true false (fun _ => false) false g.op)).length + 1 ∧
+    ∀ (xs : List Bool) (d : Bool), xs.length = n →
+      D.eval (xs ++ [d]) = C.eval (xs ++ [xs.getD i false || xs.getD j false, d])

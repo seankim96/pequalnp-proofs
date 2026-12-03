@@ -22,9 +22,9 @@ def timeout_handler(_signal, _frame):
     raise TimeoutError
 
 
-def replay(bank, depth, joint=False, factorize=True):
-    sizes = [cover_solver(bank, r)(FLAGS) for r in range(468)]
-    assert max(sizes) > depth
+def replay(bank, depth, joint=False, factorize=True, *, ors=18, rows=range(468), residual_rows=False):
+    sizes = {r: cover_solver(bank, r)(FLAGS) for r in rows}
+    assert max(sizes.values()) > depth
     terms = set()
     for w in bank:
         terms = add_generator(terms, w)
@@ -34,15 +34,30 @@ def replay(bank, depth, joint=False, factorize=True):
     def enlarged(row, extra):
         return cover_solver((*bank, *extra), row)
 
+    @lru_cache(None)
+    def original(row):
+        return cover_solver(bank, row)
+
+    @lru_cache(maxsize=1024)
+    def options(row, extra):
+        # Each extra pivot-false wire can be omitted or taken once. Ordinary
+        # wires then cover precisely the residual positive flags.
+        if not extra:
+            return original(row)
+        tail = options(row, extra[1:])
+        head = extra[0]
+        return lambda flags: min(tail(flags), 1 + tail(flags & ~head))
+
     def row_solver(path, row):
-        return enlarged(row, tuple(sorted({w & FLAGS for w in path if not (w >> (52 + row)) & 1})))
+        extra = tuple(sorted({w & FLAGS for w in path if not (w >> (52 + row)) & 1}))
+        return options(row, extra) if residual_rows else enlarged(row, extra)
 
     joint_solver = factorized_solver(bank) if joint and factorize else None
     current = {()}
     history = []
     for level in range(1, depth + 1):
-        cap = 19 - level
-        pivots = [r for r, size in enumerate(sizes) if size > cap]
+        cap = ors + 1 - level
+        pivots = [r for r, size in sizes.items() if size > cap]
         following = set()
         for path in current:
             _, states = direct_children(path, base=bank, terms=terms, pivots=pivots, cap=cap, joint=joint,
