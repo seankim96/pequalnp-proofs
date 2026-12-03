@@ -15,7 +15,7 @@ from order3_case35_initial_cover import FLAGS, cover_solver
 from order3_case35_grant_search import maximal
 
 
-def direct_children(path, *, base, terms, pivots, cap):
+def direct_children(path, *, base, terms, pivots, cap, joint=False):
     bank = base + path
     tight = []
     for row in pivots:
@@ -37,8 +37,15 @@ def direct_children(path, *, base, terms, pivots, cap):
         terms = terms | {reduce(and_, bank)}
     forbidden = sum(1 << (52 + row) for row, _ in tight)
     operands = [w for w in terms if not w & forbidden]
+    bounds = [solve for _, solve in tight]
+    if joint and len(tight) >= 2:
+        from order3_case35_joint_pivots import direct_cover
+        together = direct_cover(bank, [r for r, _ in tight])
+        if together(FLAGS) > cap + 1:
+            return 0, []
+        bounds.append(together)
     live = {a | b for a, b in combinations_with_replacement(operands, 2)}
-    for _, solve in tight:
+    for solve in bounds:
         live = {w for w in live if solve(FLAGS & ~w) < cap}
         if not live:
             break

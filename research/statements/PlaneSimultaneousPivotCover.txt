@@ -1,0 +1,13 @@
+let Col := List Bool → Bool
+let meet (fs : List Col) : Col := fun x => fs.all (fun w => w x)
+let unionTerms (ds : List (List Col)) : Col := fun x => ds.any (fun fs => meet fs x)
+let valid (neg : Col) (bank fs : List Col) : Prop :=
+  (∀ w ∈ fs, w ∈ bank) ∧ ∀ x, neg x = true → meet fs x = false
+let trace (neg : Col) (base : List Col) (q : Nat) : List Col → Prop :=
+  Nat.rec (fun bank => bank = base) (fun _ prev bank =>
+    ∃ old : List Col, ∃ args : List (List Col), prev old ∧ args.length ≤ 2 ∧
+      (∀ fs ∈ args, valid neg old fs) ∧ bank = unionTerms args :: old) q
+∀ (neg : Col) (base : List Col) (q : Nat) (bank : List Col),
+  trace neg base q bank → ∀ ds : List (List Col), (∀ fs ∈ ds, valid neg bank fs) →
+  ∃ us : List (List Col), us.length ≤ ds.length + q ∧
+    (∀ fs ∈ us, valid neg base fs) ∧ ∀ x, unionTerms ds x = true → unionTerms us x = true

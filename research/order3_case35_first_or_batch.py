@@ -21,7 +21,7 @@ def timeout_handler(_signal, _frame):
     raise TimeoutError
 
 
-def replay(bank, depth):
+def replay(bank, depth, joint=False):
     sizes = [cover_solver(bank, r)(FLAGS) for r in range(468)]
     assert max(sizes) > depth
     terms = set()
@@ -34,7 +34,7 @@ def replay(bank, depth):
         pivots = [r for r, size in enumerate(sizes) if size > cap]
         following = set()
         for path in current:
-            _, states = direct_children(path, base=bank, terms=terms, pivots=pivots, cap=cap)
+            _, states = direct_children(path, base=bank, terms=terms, pivots=pivots, cap=cap, joint=joint)
             following.update(states)
         history.append(len(following))
         if not following:
@@ -43,7 +43,7 @@ def replay(bank, depth):
     return history
 
 
-def classify(item, seconds, depth):
+def classify(item, seconds, depth, joint=False):
     i, word = item
     bank = (*parent_pool(), word)
     result = dict(index=i)
@@ -52,14 +52,14 @@ def classify(item, seconds, depth):
         signal.alarm(seconds)
         out = StringIO()
         with redirect_stdout(out):
-            frontier = screen(bank, list(range(468)), 18, depth)
+            frontier = screen(bank, list(range(468)), 18, depth, joint=joint)
         result["cover"], *counts = [int(s.split()[-1]) for s in out.getvalue().splitlines()]
         result["counts"] = counts
         if frontier:
             result["verdict"] = "OPEN"
         else:
             signal.alarm(seconds)
-            result["replay"] = replay(bank, depth)
+            result["replay"] = replay(bank, depth, joint=joint)
             assert counts == result["replay"] and counts[-1] == 0
             result["verdict"] = "EXCLUDED"
     except TimeoutError:
@@ -72,6 +72,7 @@ def classify(item, seconds, depth):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("parent", type=Path)
+    ap.add_argument("--joint", action="store_true", help="use the simultaneous tight-pivot cover bound")
     ap.add_argument("--offset", type=int, default=0)
     ap.add_argument("--limit", type=int)
     ap.add_argument("--indices", type=int, nargs="+", help="retry specific remaining representatives")
@@ -94,5 +95,5 @@ if __name__ == "__main__":
             ap.error("retry indices must be in the parent frontier")
     jobs = [(i, int(words[i], 16)) for i in ids]
     with Pool(args.workers, maxtasksperchild=8) as pool:
-        for row in pool.imap_unordered(partial(classify, seconds=args.seconds, depth=args.depth), jobs):
+        for row in pool.imap_unordered(partial(classify, seconds=args.seconds, depth=args.depth, joint=args.joint), jobs):
             print(json.dumps(row, separators=(",", ":")), flush=True)

@@ -33,7 +33,7 @@ def maximal(columns):
     return kept
 
 
-def screen(base, rows, ors, depth):
+def screen(base, rows, ors, depth, *, joint=False):
     mask = FLAGS | sum(1 << (52+r) for r in rows)
     base = [w & mask for w in base]
     _, first_terms = canonical_terms(base)
@@ -59,6 +59,12 @@ def screen(base, rows, ors, depth):
                 bad |= bit
                 tests.append((f,opt))
         operands = [v for v in terms if not v & bad]
+        if joint and len(tests) >= 2:
+            from order3_case35_joint_pivots import canonical_cover
+            together = canonical_cover(operands)
+            if together(FLAGS) > cap + 1:
+                return []
+            tests.append((together, [(0, 0)]))
         zs = {a|b for a,b in combinations_with_replacement(operands,2)}
         for f,opt in tests:
             zs = {z for z in zs if any(k+f(FLAGS & ~(z|m)) < cap for m,k in opt)}
