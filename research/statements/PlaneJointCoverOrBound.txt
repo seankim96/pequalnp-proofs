@@ -1,0 +1,13 @@
+∀ (cols : List (Nat → Bool))
+    (ps ns : List Nat) (k : Nat),
+    let coverable := fun (rows : List Nat) (m : Nat) => ∃ ds : List (List (Nat → Bool)),
+      ds.length ≤ m ∧
+      (∀ f ∈ ds, ∀ w ∈ f, w ∈ (fun _ : Nat => false) :: cols) ∧
+      (∀ f ∈ ds, ∀ n ∈ rows, f.all (fun w => w n) = false) ∧
+      (∀ p ∈ ps, ds.any (fun f => f.all (fun w => w p)) = true)
+    ns ≠ [] → (∀ n ∈ ns, ¬ coverable [n] k) → ¬ coverable ns (k+1) →
+    ∀ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C →
+    (∀ p ∈ ps, C.eval (cols.map (fun w => w p)) = true) →
+    (∀ n ∈ ns, C.eval (cols.map (fun w => w n)) = false) →
+    k+1 ≤ (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec
+      (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length

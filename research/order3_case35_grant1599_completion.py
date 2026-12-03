@@ -129,6 +129,15 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
                                        if minimum is not None and minimum > 18}
         for r, cert in certs.items():
             verify_certificate((*extended, choices[int(r)]), cert, 18)
+        if "shared_packings" in data:
+            from order3_case35_pivot_packings import shared_packings
+            groups = data["shared_packings"]
+            assert sorted(r for ranks in groups.values() for r in ranks) == sorted(map(int, certs))
+            for source, ranks in groups.items():
+                for r in ranks:
+                    verify_certificate((*extended, choices[r]), certs[source], 18)
+            if recompute:
+                assert shared_packings(extended, choices, certs) == groups
         if instance is not None:
             print(lean_instance((*extended, choices[instance]), certs[str(instance)]), end="")
             return

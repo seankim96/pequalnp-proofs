@@ -72,3 +72,46 @@ def lean_instance(bank, cert, k=18):
         lines.append(f"    · exact ⟨{[pos[i] for i in indices]}, by decide, by decide⟩")
     lines.append(f"  · exact ⟨{[pos[i] for i in cert['joint']]}, by decide, by decide⟩")
     return "\n".join(lines) + "\n"
+
+
+def shared_packings(bank, choices, certs):
+    """Select reusable packing certificates and assign each covered rank a witness."""
+    positive = [transpose(bank, i) for i in range(52)]
+    full = (1 << len(choices)) - 1
+
+    @lru_cache(maxsize=None)
+    def column(row):
+        return sum(1 << r for r, w in enumerate(choices) if w >> row & 1)
+
+    @lru_cache(maxsize=None)
+    def compatible(rows, flags):
+        negative = [(transpose(bank, 52 + n), column(52 + n)) for n in rows]
+        keep = full
+        for a, b in combinations(flags, 2):
+            common = positive[a] & positive[b]
+            witnesses = [values for mask, values in negative if common & ~mask == 0]
+            assert witnesses
+            bad = column(a) & column(b)
+            for values in witnesses:
+                bad &= ~values
+            keep &= ~bad
+        return keep
+
+    covers = {}
+    for key, cert in sorted(certs.items(), key=lambda pair: int(pair[0])):
+        rows = tuple(n for n, _ in cert["single"])
+        cover = compatible(rows, tuple(cert["joint"]))
+        for row, flags in cert["single"]:
+            cover &= compatible((row,), tuple(flags))
+        assert cover >> int(key) & 1
+        covers.setdefault(cover, int(key))
+
+    remaining = sum(1 << int(key) for key in certs)
+    selected = {}
+    while remaining:
+        best = max(covers, key=lambda mask: (mask & remaining).bit_count())
+        assert best & remaining and all(str(i) in certs for i in range(len(choices)) if best >> i & 1)
+        newly = best & remaining
+        selected[str(covers[best])] = [i for i in range(len(choices)) if newly >> i & 1]
+        remaining &= ~best
+    return selected
