@@ -1,0 +1,12 @@
+let Col := Sum (Fin 52) (Fin 468) → Prop
+let covers (t w : Col) := ∀ p, t (.inl p) → w (.inl p)
+let meet (bank : List Col) (pick : Col → Prop) (g : Col) : Col :=
+  fun r => g r ∧ ∀ w ∈ bank, pick w → w r
+let orderOn (rows : List (Fin 468)) (a b : Col) :=
+  covers a b ∧ ∀ j ∈ rows, b (.inr j) → a (.inr j)
+let leastGrant (bank targets : List Col) : Col := Sum.elim
+  (fun p => ∃ t ∈ targets, t (.inl p))
+  (fun j => ∀ t ∈ targets, (∀ w ∈ bank, covers t w → w (.inr j)) → t (.inr j))
+∀ (bank targets : List Col) (rows : List (Fin 468)) (g : Col),
+    (∀ t ∈ targets, ∃ pick : Col → Prop, orderOn rows t (meet bank pick g)) ↔
+      orderOn rows (leastGrant bank targets) g

@@ -43,11 +43,13 @@ def direct_children(path, *, base, terms, pivots, cap):
     return len(live), [tuple(sorted((*path, w))) for w in maxima]
 
 
-def replay(index, depth, archive, workers):
+def replay(index, depth, archive, workers, rows=range(468)):
     grants = json.loads(gzip.decompress(archive.read_bytes()))
     base = (*parent_pool(), int(grants[index], 16))
-    sizes = [cover_solver(base, r)(FLAGS) for r in range(468)]
-    assert max(sizes) > depth
+    mask = FLAGS | sum(1 << (52 + r) for r in rows)
+    base = tuple(w & mask for w in base)
+    sizes = {r: cover_solver(base, r)(FLAGS) for r in rows}
+    assert max(sizes.values()) > depth
     terms = set()
     for w in base:
         terms = add_generator(terms, w)
@@ -56,7 +58,7 @@ def replay(index, depth, archive, workers):
         for level in range(1, depth + 1):
             cap = 19 - level
             # Adding generators cannot increase a cover size.
-            pivots = [r for r, size in enumerate(sizes) if size > cap]
+            pivots = [r for r, size in sizes.items() if size > cap]
             children = partial(direct_children, base=base, terms=terms, pivots=pivots, cap=cap)
             following = set()
             total = 0
@@ -78,5 +80,6 @@ if __name__ == "__main__":
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--archive", type=Path,
                     default=Path("research/results/case35-first-or-envelopes-160.json.gz"))
+    ap.add_argument("--rows", type=int, nargs="+", choices=range(468), metavar="0..467")
     args = ap.parse_args()
-    replay(args.index, args.depth, args.archive, args.workers)
+    replay(args.index, args.depth, args.archive, args.workers, sorted(set(args.rows)) if args.rows else range(468))
