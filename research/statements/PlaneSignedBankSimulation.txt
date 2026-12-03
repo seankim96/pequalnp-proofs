@@ -1,0 +1,15 @@
+let Col := List Bool → Bool
+let meet (cs : List Col) : Col := fun x => cs.all (fun c => c x)
+let joinCols (cs : List Col) : Col := fun x => cs.any (fun c => c x)
+let term (b : List Col) (c : Col) := ∃ factors : List Col,
+  (∀ w ∈ factors, w ∈ b) ∧ c = meet factors
+let reachable (base : List Col) (q : Nat) : List Col → Prop :=
+  Nat.rec (fun b => b = base) (fun _ prev b => ∃ old args : List Col,
+    prev old ∧ args.length ≤ 2 ∧ (∀ a ∈ args, term old a) ∧ b = joinCols args :: old) q
+let dom (P N : Col) (a b : Col) := ∀ x,
+  (P x = true → a x = true → b x = true) ∧ (N x = true → b x = true → a x = true)
+let sim (P N : Col) (a b : List Col) := ∀ w ∈ a, ∃ v, term b v ∧ dom P N w v
+∀ (P N : Col) (a b : List Col), sim P N a b →
+  ∀ (q : Nat) (final : List Col), reachable a q final →
+    ∃ next : List Col, reachable b q next ∧
+      ∀ out : Col, term final out → ∃ v, term next v ∧ dom P N out v
