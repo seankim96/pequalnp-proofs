@@ -1,0 +1,19 @@
+let Gate := Bool × Nat × Nat
+let Term := List Nat
+let Paid := Term × Term
+let push {α : Type} (v : α) (s : Nat → α) : Nat → α := Nat.rec v (fun i _ => s i)
+let cost (gs : List Gate) := gs.countP (fun g => !g.1)
+let step (s : Nat → Bool) (g : Gate) :=
+  push (if g.1 then s g.2.1 && s g.2.2 else s g.2.1 || s g.2.2) s
+let paidStep (s : Nat → Bool) (h : Paid) :=
+  push (h.1.all s || h.2.all s) s
+let legal (n : Nat) (gs : List Gate) := ∀ i : Fin gs.length,
+  (gs.get i).2.1 < n+i.val ∧ (gs.get i).2.2 < n+i.val
+let validTerm (n : Nat) (q : Term) := q ≠ [] ∧ ∀ j ∈ q, j < n
+let validPaid (n : Nat) (ps : List Paid) := ∀ i : Fin ps.length,
+  validTerm (n+i.val) (ps.get i).1 ∧ validTerm (n+i.val) (ps.get i).2
+∀ (n : Nat) (gs : List Gate), legal n gs →
+    ∃ (ps : List Paid) (output : Nat → Term), ps.length = cost gs ∧ validPaid n ps ∧
+      (∀ i < n+gs.length, validTerm (n+ps.length) (output i)) ∧
+      ∀ (x : Nat → Bool) (i : Nat),
+        (gs.foldl step x) i = (output i).all (ps.foldl paidStep x)

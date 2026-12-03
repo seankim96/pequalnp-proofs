@@ -46,6 +46,11 @@ def direct_children(path, *, base, terms, pivots, cap):
 def replay(index, depth, archive, workers, rows=range(468)):
     grants = json.loads(gzip.decompress(archive.read_bytes()))
     base = (*parent_pool(), int(grants[index], 16))
+    if not replay_bank(base, depth, workers, rows):
+        raise ValueError("search remains open")
+
+
+def replay_bank(base, depth, workers, rows=range(468)):
     mask = FLAGS | sum(1 << (52 + r) for r in rows)
     base = tuple(w & mask for w in base)
     sizes = {r: cover_solver(base, r)(FLAGS) for r in rows}
@@ -68,9 +73,9 @@ def replay(index, depth, archive, workers, rows=range(468)):
             print("depth / parent banks / raw admissible extensions / maximal successor banks",
                   level, len(banks), total, len(following), flush=True)
             if not following:
-                return
+                return True
             banks = following
-    raise ValueError("search remains open")
+    return False
 
 
 if __name__ == "__main__":

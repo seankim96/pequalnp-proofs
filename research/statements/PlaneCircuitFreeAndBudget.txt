@@ -1,0 +1,15 @@
+let Col := List Bool → Bool
+let zero : Col := fun _ => false
+let meet (cs : List Col) : Col := fun x => cs.all (fun c => c x)
+let joinCols (cs : List Col) : Col := fun x => cs.any (fun c => c x)
+let term (b : List Col) (c : Col) := ∃ factors : List Col,
+  (∀ w ∈ factors, w ∈ b) ∧ c = meet factors
+let initial (n : Nat) : List Col :=
+  zero :: (List.range n).map (fun j x => x.getD j false)
+let reachable (base : List Col) (q : Nat) : List Col → Prop :=
+  Nat.rec (fun b => b = base) (fun _ prev b => ∃ old args : List Col,
+    prev old ∧ args.length ≤ 2 ∧ (∀ a ∈ args, term old a) ∧ b = joinCols args :: old) q
+∀ (n : Nat) (C : PEqualNP.CircuitLowerBounds.Circuit), PEqualNP.MetaComplexity.Monotone2 C →
+    ∃ (b : List Col) (out : Col), reachable (initial n)
+      (C.gates.countP (fun g => @decide (g.op = PEqualNP.CircuitLowerBounds.GateOp.or) (Classical.propDecidable _))) b ∧
+      term b out ∧ ∀ x : List Bool, x.length = n → C.eval x = out x
