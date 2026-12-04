@@ -107,6 +107,9 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
     assert len(choices) == data["packing"]["second_choices"]
     digest = sha256(b"".join(w.to_bytes(65, "little") for w in choices)).hexdigest()
     assert digest == data["ordered_second_words_sha256"]
+    if "two_grant_bound" in data:
+        from order3_case35_two_grant_replay import covered_counts
+        assert covered_counts(bank, first, before, data) == data["two_grant_bound"]["counts"]
     if "negative_cliques" in data:
         from order3_case35_negative_clique import audit as audit_cliques
         audit_cliques(bank, first, before, rank, data["negative_cliques"])
