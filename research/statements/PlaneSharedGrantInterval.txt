@@ -1,0 +1,12 @@
+∀ (pos neg : List Nat) (bank targets : List (Nat → Bool)) (grant : Nat → Bool),
+  let legal := fun (target w : Nat → Bool) => pos.all (fun p => !target p || w p)
+  let eligible := fun target => bank.filter (legal target)
+  let covers := fun (fs : List (Nat → Bool)) (target : Nat → Bool) =>
+    fs ≠ [] ∧ (∀ p ∈ pos, target p = true → fs.all (fun w => w p) = true) ∧
+    (∀ n ∈ neg, target n = false → fs.all (fun w => w n) = false)
+  let needs := fun target => ¬ covers (eligible target) target
+  (∀ target ∈ targets, ∃ fs : List (Nat → Bool),
+      (∀ w ∈ fs, w ∈ grant :: bank) ∧ covers fs target) ↔
+    (∀ p ∈ pos, (∃ t ∈ targets, needs t ∧ t p = true) → grant p = true) ∧
+    (∀ n ∈ neg, (∃ t ∈ targets, needs t ∧ t n = false ∧
+      (eligible t).all (fun w => w n) = true) → grant n = false)

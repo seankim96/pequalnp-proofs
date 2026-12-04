@@ -12,11 +12,13 @@ from order3_case35_joint_pivots import canonical_cover, direct_cover
 from order3_case35_rank3_third_or import digest, unions
 
 
-def census(third=None, later=(), *, second_rank=53):
+def census(third=None, later=(), *, second_rank=53, first_rank=None):
     b = tuple(parent_pool())
-    base = (*b, b[28] | b[34])
+    first = b[28] | b[34] if first_rank is None else unions(set(b) | {w & b[32] for w in b})[first_rank]
+    base = (*b, first)
     secs = unions(set(base) | {w & b[32] for w in base})
-    assert secs[53] == b[12] | b[42]
+    if first_rank is None:
+        assert secs[53] == b[12] | b[42]
     bank = (*base, secs[second_rank])
     _, terms = canonical_terms(bank)
     limit = 18
@@ -27,6 +29,14 @@ def census(third=None, later=(), *, second_rank=53):
         terms = extend_terms(terms, word)
         limit -= 1
     choices = unions(terms)
+    excluded, remaining = screen_choices(bank, terms, choices, limit)
+    return dict(second_rank=second_rank, first=[28,34] if first_rank is None else first_rank,
+                second=[12,42] if first_rank is None and second_rank == 53 else None, third_rank=third, choice_count=len(choices),
+                ordered_choices_sha256=digest(choices), residual_ors=limit-1,
+                excluded=excluded, remaining_indices=remaining)
+
+
+def screen_choices(bank, terms, choices, limit):
     sols = {r:cover_solver(bank,r) for r in range(468)}
     costs = {r:s(FLAGS) for r,s in sols.items()}
     assert max(costs.values()) > 1  # a separator must use a further OR
@@ -52,10 +62,8 @@ def census(third=None, later=(), *, second_rank=53):
                     excluded.append([i,"joint",tight,c])
                     continue
             remaining.append(i)
-    return dict(second_rank=second_rank, first=[28,34],
-                second=[12,42] if second_rank == 53 else None, third_rank=third, choice_count=len(choices),
-                ordered_choices_sha256=digest(choices), residual_ors=limit-1,
-                excluded=excluded, remaining_indices=remaining)
+    return excluded, remaining
+
 
 
 if __name__ == "__main__":

@@ -13,12 +13,12 @@ from order3_case35_rank53_third_cover import census
 PARENT = Path('research/results/case35-twenty-or-frontier-197.json')
 
 
-def classify(path, *, seconds=90):
+def classify(path, *, seconds=90, first_rank=None):
     signal.signal(signal.SIGALRM, timeout_handler)
     signal.alarm(seconds)
     try:
         second, *tail = path
-        rec = census(tail[0] if tail else None, tail[1:], second_rank=second)
+        rec = census(tail[0] if tail else None, tail[1:], second_rank=second, first_rank=first_rank)
         witnesses = json.dumps(rec['excluded'],separators=(',', ':')).encode()
         return dict(path=path, count=rec['choice_count'], survivors=rec['remaining_indices'],
                     choices_sha256=rec['ordered_choices_sha256'],
@@ -37,14 +37,14 @@ def audit_sample(path):
     sample = [j for i,j in enumerate(completed) if
               i in (0,len(completed)-1) or i % 64 == 0 or j['path'][0] == 619]
     expected = {tuple(j['path']):j for j in sample}
-    for rec in batch([j['path'] for j in sample], seconds=stage['seconds_per_node']):
+    for rec in batch([j['path'] for j in sample], seconds=stage['seconds_per_node'], first_rank=stage.get('first_rank')):
         assert rec == expected[tuple(rec['path'])]
     return len(sample)
 
 
-def batch(paths, *, seconds=90, workers=4):
+def batch(paths, *, seconds=90, workers=4, first_rank=None):
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        return list(pool.map(partial(classify, seconds=seconds), paths))
+        return list(pool.map(partial(classify, seconds=seconds, first_rank=first_rank), paths))
 
 
 if __name__ == '__main__':
@@ -75,9 +75,11 @@ if __name__ == '__main__':
         paths = parent.get('next_paths', [[r] for r in parent['remaining_indices']])
     if args.root is not None:
         paths = [p for p in paths if p[0] == args.root]
-    jobs = batch(paths[args.offset:args.offset + args.count], seconds=args.seconds, workers=args.workers)
+    jobs = batch(paths[args.offset:args.offset + args.count], seconds=args.seconds, workers=args.workers, first_rank=parent.get('first_rank'))
     result = dict(parent=source.name, parent_sha256=sha256(source.read_bytes()).hexdigest(),
                   seconds_per_node=args.seconds, workers=args.workers, jobs=jobs)
+    if 'first_rank' in parent:
+        result['first_rank'] = parent['first_rank']
     if args.write:
         args.write.write_text(json.dumps(result,separators=(',', ':'))+'\n')
     if args.verify:

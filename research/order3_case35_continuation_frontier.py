@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 from functools import reduce
 from operator import and_
-from order3_case35_rank3_third_or import unions
+from order3_case35_rank3_third_or import digest, unions
 from order3_case35_h19_masked_point_pairs import parent_pool
 from order3_case35_initial_cover import FLAGS
 
@@ -20,6 +20,7 @@ def assemble(parent, passes):
     for path in passes:
         stage = json.loads(path.read_bytes())
         assert hashes[stage['parent']] == stage['parent_sha256']
+        assert stage.get('first_rank') == data.get('first_rank')
         for job in stage['jobs']:
             node = tuple(job['path'])
             assert node in frontier
@@ -34,9 +35,21 @@ def assemble(parent, passes):
     # A conjunction of a closed bank may dominate an open second grant.
     # Negative rows must decrease, positive rows must increase.
     bank = tuple(parent_pool())
-    base = (*bank, bank[28] | bank[34])
+    first_rank = data.get('first_rank')
+    if first_rank is None:
+        first = bank[28] | bank[34]
+        first_metadata = dict(first=[28,34])
+    else:
+        firsts = unions(set(bank) | {w & bank[32] for w in bank})
+        assert digest(firsts) == data['first_choices_sha256']
+        first = firsts[first_rank]
+        assert first == int(data['first_word'],16)
+        first_metadata = {k:data[k] for k in ('first_rank','first_word','first_choices_sha256','second_choices_sha256')}
+    base = (*bank, first)
     seconds = unions(set(base) | {w & bank[32] for w in base})
-    assert len(seconds) == data.get("second_choices", 2515) == 2515
+    assert len(seconds) == data.get("second_choices", 2515)
+    if first_rank is not None:
+        assert digest(seconds) == data["second_choices_sha256"]
     closed = sorted(set(range(len(seconds))) - roots)
     transfers = []
     for rank in sorted(roots):
@@ -57,7 +70,7 @@ def assemble(parent, passes):
     transferred={r["rank"] for r in transfers}
     frontier={node for node in frontier if node[0] not in transferred}
     roots-=transferred
-    return dict(second_choices=len(seconds),transfers=transfers,assignment='L-meta-2625',first=[28,34],input_sha256=hashes,
+    return dict(second_choices=len(seconds),transfers=transfers,assignment='L-meta-2625',**first_metadata,input_sha256=hashes,
                 excluded=[r for r, in original if r not in roots],
                 remaining_indices=sorted(roots),next_paths=sorted(frontier))
 
