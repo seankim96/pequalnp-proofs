@@ -107,6 +107,40 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
     assert len(choices) == data["packing"]["second_choices"]
     digest = sha256(b"".join(w.to_bytes(65, "little") for w in choices)).hexdigest()
     assert digest == data["ordered_second_words_sha256"]
+    if "two_pivot_optimum" in data:
+        from functools import reduce
+        from operator import and_, or_
+        from order3_case35_initial_cover import FLAGS
+        witness = data["two_pivot_optimum"]
+        rows = witness["negative_rows"]
+        witness_terms = witness["terms"]
+        assert sorted(map(len, witness_terms)) == [1] * 18 + [2]
+        assert all(0 <= j < len(extended) for term in witness_terms for j in term)
+        word = reduce(or_, (reduce(and_, (extended[j] for j in term)) for term in witness_terms))
+        assert word & FLAGS == FLAGS
+        assert [n for n in range(468) if not (word >> (52+n)) & 1] == rows
+        positives = [transpose(extended, i) for i in range(52)]
+        negatives = [transpose(extended, 52+n) for n in rows]
+        assert positives[witness["or_only_obstruction"]] & ~reduce(or_, negatives) == 0
+        stmt = Path(f"research/statements/PlaneGrant{rank}TwoPivotOptimum.txt").read_text()
+        assert stmt.startswith(f"let pos : List Nat := {positives}\n  let neg : List Nat := {negatives}\n")
+        transfer = witness.get("transfer")
+        if transfer:
+            from itertools import combinations
+            pack = transfer["packing_at_46"]
+            assert rows == [46, 379] and len(set(pack)) == len(pack) == 19
+            assert all(0 <= i < 52 for i in pack)
+            # The upper-bound circuit uses only the original prefix bank.
+            assert all(j < len(bank) for term in witness_terms for j in term)
+            covered = []
+            for r in data["remaining_indices"]:
+                bank_r = (*bank, first[r])
+                ps = [transpose(bank_r, i) for i in pack]
+                a, b = (transpose(bank_r, 52+n) for n in rows)
+                if all((x & y & ~a) == 0 for x, y in combinations(ps, 2)):
+                    if transpose(bank_r, witness["or_only_obstruction"]) & ~(a | b) == 0:
+                        covered.append(r)
+            assert covered == transfer["covered_remaining_ranks"]
     if "prefix_color_refinement" in data:
         # Vertex types distinguish wires, positive tests and negative tests.
         neighbors = [[43 + i for i in range(520) if w >> i & 1] for w in bank]
