@@ -1,0 +1,10 @@
+let ps : List Nat := [26389419925505, 8797233881090, 2281709576, 2281710080, 67125250, 4294983684, 16400, 17408, 21474869252, 402685960, 32800, 34816, 134283272, 65552, 4295032896, 17592186114048, 29206381723649, 2748779200528, 2748779200544, 7146825711744, 67371010, 262176, 4295229504, 262400, 2753074561028, 2753074561088, 7146826104960, 2748913811968, 3298670149640, 7696582443136, 3298535932160, 3298535932928, 2097168, 2097408, 136315392, 2099200, 4194336, 138412544, 4195328, 17592190242816, 17729700495361, 4303355968, 8389632, 8390656, 3307208704002, 7696598171776, 3298551662592, 20890737709056, 17867164614657, 38688260100, 33554688, 17592219602944]
+  let pivot : Nat := 21462959428162
+  let grant := fun (x : Nat) => if x.testBit 13 || x.testBit 42 then x + 2^45 else x
+  let optimum := fun (width k : Nat) (ps : List Nat) (n : Nat) =>
+    let row := fun (x : Nat) => (List.range width).map (fun j => x.testBit j)
+    let ok := fun (C : PEqualNP.CircuitLowerBounds.Circuit) =>
+      PEqualNP.MetaComplexity.Monotone2 C ∧ (∀ p ∈ ps, C.eval (row p) = true) ∧ C.eval (row n) = false
+    (∃ C, ok C ∧ C.gates.length = k) ∧
+      ∀ C, ok C → k ≤ (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length
+  optimum 45 18 ps pivot ∧ optimum 46 17 (ps.map grant) (grant pivot)
