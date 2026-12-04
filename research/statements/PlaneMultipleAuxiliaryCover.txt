@@ -1,0 +1,10 @@
+∀ (base aux : List (Nat → Bool)) (ps : List Nat) (n k : Nat), ps ≠ [] →
+  ((∃ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C ∧
+    (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec
+      (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length ≤ k ∧
+    (∀ p ∈ ps, C.eval ((base ++ aux).map (fun w => w p)) = true) ∧
+    C.eval ((base ++ aux).map (fun w => w n)) = false) ↔
+    ∃ old paid : Finset (Nat → Bool), old.card + paid.card ≤ k + 1 ∧
+      (∀ f ∈ old, f ∈ base ∧ f n = false) ∧
+      (∀ f ∈ paid, f ∉ base ∧ f ∈ aux ∧ f n = false) ∧
+      ∀ p ∈ ps, (∀ f ∈ paid, f p = false) → ∃ f ∈ old, f p = true)
