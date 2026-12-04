@@ -106,16 +106,15 @@ def sat_cover(vertices,anchors,k,graph,solver):
     raise ValueError(('unexpected solver result',run.returncode,run.stdout[-200:]))
 
 
-def replay(record,solver=None):
-    root,*rest=record['path']
+def pivot_graph(path):
+    root,*rest=path
     bank=tuple(parent_pool())
     base=(*bank,bank[28]|bank[34])
     grant=unions(set(base)|{w & bank[32] for w in base})[root]
     bank=(*base,grant)
     for rank in rest:
         bank=(*bank,unions(canonical_terms(bank)[1])[rank])
-    k=record['k']
-    assert k==18-len(rest)
+    k=18-len(rest)
     # For positives i,j, intersect all their common wires' negative truth
     # columns. A set bit indicates that this negative witnesses incompatibility.
     pair_masks={}
@@ -134,6 +133,12 @@ def replay(record,solver=None):
                 g[j] |= 1<<i
         return g
     eligible=[n for n in range(468) if cover_solver(bank,n)(FLAGS)>=k and has_clique(graph([n]),k)]
+    return k, eligible, graph
+
+
+def replay(record,solver=None):
+    k, eligible, graph = pivot_graph(record['path'])
+    assert k == record['k']
     if record['partition']['verdict']=='NO_PARTITION':
         anchors=[n for n in eligible if has_clique(graph([n]),k+1)]
         verdict=sat_cover(eligible,anchors,k,graph,solver)
