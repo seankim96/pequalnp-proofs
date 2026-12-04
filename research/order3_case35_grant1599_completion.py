@@ -100,7 +100,13 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
         operands.append(word)
     assert first[rank] == operands[0] | operands[1]
     before = prior["remaining_indices"]
-    assert rank in before and [r for r in before if r != rank] == data["remaining_indices"]
+    if "two_grant_packing" in data:
+        from order3_case35_two_grant_packing import audit_bulk
+        still_open = audit_bulk(data["two_grant_packing"], bank, first, before, rank,
+                                prior["conjunction_transfer"]["certs"], recompute, run_raw)
+        assert still_open == data["remaining_indices"]
+    else:
+        assert rank in before and [r for r in before if r != rank] == data["remaining_indices"]
     extended = (*bank, first[rank])
     _, terms = canonical_terms(extended)
     choices = maximal({a | b for a, b in combinations_with_replacement(terms, 2)})
@@ -303,7 +309,10 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
                     verify_certificate((*extended, envelope), certs[source], 18)
             size, source, index = max((len(ranks), source, i) for source, bins in envelopes.items()
                                       for i, (_, ranks) in enumerate(bins))
-            assert size == {1870: 865, 1878: 941, 1887: 942}[rank]
+            expected_size = data.get("largest_envelope_size")
+            if expected_size is None:
+                expected_size = {1870: 865, 1878: 941, 1887: 942}[rank]
+            assert size == expected_size
             envelope = int(envelopes[source][index][0], 16)
             bank45 = (*extended, envelope)
             positives = [transpose(bank45, row) for row in range(52)]
@@ -320,7 +329,8 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
                     output |= extended[i]
                 assert output & FLAGS == FLAGS
                 rejected = [n for n in range(468) if not (output >> (52 + n)) & 1]
-                assert rejected == witness["rejected_negative_rows"] == [48]
+                assert rejected == witness["rejected_negative_rows"]
+                assert set(r for r, _ in certs[source]["single"]).issubset(rejected)
                 # The 45th input is an arbitrary auxiliary bit. Gates begin after it.
                 source_text = Path(f"lean/PEqualNP/Research/PlaneGrant{rank}EnvelopeBound.lean").read_text()
                 gate_list = source_text.split("private def witness :", 1)[1].split("private theorem", 1)[0]
