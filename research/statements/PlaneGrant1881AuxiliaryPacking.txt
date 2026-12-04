@@ -1,0 +1,11 @@
+let rows : List Nat := [38688260100, 3298551662592, 8390656, 138412544, 2099200, 3298535932928, 3298535932160, 2748913811968, 67371010, 7696582443136, 2748779200544, 2818102657025, 69632, 4295032896, 2748779200528, 3298670149640, 21474869252, 8800388005892, 2281710080]
+  let pivot : Nat := 3853325109766
+  let aug := fun (n : Nat) (b : Bool) => if b then n + 2^44 else n
+  ∀ (bit : Fin 19 → Bool) (v : Bool),
+    ∀ (k : Nat) (select : Fin (k+1) → Fin 19), Function.Injective select →
+    (∀ i j : Fin (k+1), i ≠ j → bit (select i) = true → bit (select j) = true → v = true) →
+    ∀ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C →
+    (∀ i : Fin 19, C.eval ((List.range 45).map (aug (rows.getD i.val 0) (bit i)).testBit) = true) →
+    C.eval ((List.range 45).map (aug pivot v).testBit) = false →
+    k ≤ (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec
+      (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length
