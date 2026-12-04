@@ -107,6 +107,16 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
     assert len(choices) == data["packing"]["second_choices"]
     digest = sha256(b"".join(w.to_bytes(65, "little") for w in choices)).hexdigest()
     assert digest == data["ordered_second_words_sha256"]
+    if "conjunction_transfer" in data:
+        from order3_case35_conjunction_transfer import discover, replay as replay_transfer
+        transfer = data["conjunction_transfer"]
+        if recompute:
+            assert discover(bank, data["certificate_search_node_cap"]) == (transfer["stat"], transfer["certs"])
+        previous = prior["six_pivot_collision"]
+        counts = replay_transfer(bank, first, before, transfer["certs"], previous["packs"])
+        assert counts == transfer["counts"]
+        assert all([old, total] == previous["counts"][r]
+                   for r, (total, _, old, _) in counts.items())
     if "six_pivot_collision" in data:
         from order3_case35_grant_collisions import previous_overlap, replay as replay_collisions
         profile = data["six_pivot_collision"]

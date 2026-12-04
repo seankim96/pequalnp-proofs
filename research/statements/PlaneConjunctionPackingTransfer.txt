@@ -1,0 +1,13 @@
+∀ (k width : Nat) (positives pivots : List Nat) (f : Nat → Nat),
+  let packed := fun (ns : List Nat) (m : Nat) => ∃ p : Fin m → Nat,
+    (∀ i, p i ∈ positives) ∧ ∀ a b, a ≠ b →
+      ∃ n ∈ ns, (p a &&& p b) &&& n = p a &&& p b
+  pivots ≠ [] → (∀ n ∈ pivots, packed [n] k) → packed pivots (k + 1) →
+  (∀ j < width, ∃ mask : Nat,
+    (∀ p ∈ positives, (f p).testBit j = true → mask &&& p = mask) ∧
+    (∀ n ∈ pivots, mask &&& n = mask → (f n).testBit j = true)) →
+  ∀ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C →
+  (∀ p ∈ positives, C.eval ((List.range width).map (f p).testBit) = true) →
+  (∀ n ∈ pivots, C.eval ((List.range width).map (f n).testBit) = false) →
+  k ≤ (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec
+    (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length
