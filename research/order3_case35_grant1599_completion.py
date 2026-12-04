@@ -107,6 +107,11 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
     assert len(choices) == data["packing"]["second_choices"]
     digest = sha256(b"".join(w.to_bytes(65, "little") for w in choices)).hexdigest()
     assert digest == data["ordered_second_words_sha256"]
+    if "six_pivot_collision" in data:
+        from order3_case35_grant_collisions import previous_overlap, replay as replay_collisions
+        profile = data["six_pivot_collision"]
+        assert replay_collisions(bank, first, before, profile["packs"]) == profile["counts"]
+        assert previous_overlap(bank, first, before, profile["packs"], prior) == profile["previous_overlap"]
     if "two_grant_bound" in data:
         from order3_case35_two_grant_replay import covered_counts
         assert covered_counts(bank, first, before, data) == data["two_grant_bound"]["counts"]
