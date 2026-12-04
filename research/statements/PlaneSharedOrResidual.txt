@@ -1,0 +1,19 @@
+∀ (pos neg : List Nat) (bank targets : List (Nat → Bool)),
+  let legal := fun (target w : Nat → Bool) => pos.all (fun p => !target p || w p)
+  let eligible := fun target => bank.filter (legal target)
+  let covers := fun (fs : List (Nat → Bool)) (target : Nat → Bool) =>
+    fs ≠ [] ∧ (∀ p ∈ pos, target p = true → fs.all (fun w => w p) = true) ∧
+    (∀ n ∈ neg, target n = false → fs.all (fun w => w n) = false)
+  let needs := fun target => ¬ covers (eligible target) target
+  let forcedOn := fun p => ∃ t ∈ targets, needs t ∧ t p = true
+  let forcedOff := fun n => ∃ t ∈ targets, needs t ∧ t n = false ∧
+    (eligible t).all (fun w => w n) = true
+  let factors := fun (fs : List (Nat → Bool)) => fs ≠ [] ∧ ∀ w ∈ fs, w ∈ bank
+  (∃ left right : List (Nat → Bool), factors left ∧ factors right ∧
+    let g := fun x => left.all (fun w => w x) || right.all (fun w => w x)
+    ∀ t ∈ targets, ∃ fs : List (Nat → Bool), (∀ w ∈ fs, w ∈ g :: bank) ∧ covers fs t) ↔
+  (∃ left : List (Nat → Bool), factors left ∧
+    let residual := fun p => p ∈ pos ∧ forcedOn p ∧ left.all (fun w => w p) = false
+    let right := bank.filter (fun w => @decide (∀ p, residual p → w p = true) (Classical.propDecidable _))
+    right ≠ [] ∧ ∀ n ∈ neg, forcedOff n →
+      left.all (fun w => w n) = false ∧ right.all (fun w => w n) = false)

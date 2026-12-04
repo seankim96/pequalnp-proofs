@@ -56,6 +56,7 @@ if __name__ == '__main__':
     group.add_argument('--retry', type=Path, help='retry UNKNOWN paths from this pass')
     ap.add_argument('--seconds', type=int, default=90, help='wall-clock budget per path')
     ap.add_argument('--workers', type=int, default=4)
+    ap.add_argument('--representatives', type=Path, help='select pending paths from a matching representatives ledger')
     ap.add_argument('--offset', type=int, default=0)
     ap.add_argument('--root', type=int, help='restrict jobs to one second-grant rank')
     ap.add_argument('--max-children', type=int, help='expand only complete nodes with at most this many survivors')
@@ -73,11 +74,21 @@ if __name__ == '__main__':
                  and (args.max_children is None or len(p['survivors']) <= args.max_children) for r in p['survivors']]
     else:
         paths = parent.get('next_paths', [[r] for r in parent['remaining_indices']])
+    if args.representatives:
+        selection=json.loads(args.representatives.read_bytes())
+        assert not args.expand and not args.retry
+        assert selection['frontier_sha256'] == sha256(source.read_bytes()).hexdigest()
+        selected={tuple(p) for p in selection['representatives']}
+        assert selected <= set(map(tuple,paths))
+        paths=[p for p in paths if tuple(p) in selected]
     if args.root is not None:
         paths = [p for p in paths if p[0] == args.root]
     jobs = batch(paths[args.offset:args.offset + args.count], seconds=args.seconds, workers=args.workers, first_rank=parent.get('first_rank'))
     result = dict(parent=source.name, parent_sha256=sha256(source.read_bytes()).hexdigest(),
                   seconds_per_node=args.seconds, workers=args.workers, jobs=jobs)
+    if args.representatives:
+        result['representatives']=args.representatives.name
+        result['representatives_sha256']=sha256(args.representatives.read_bytes()).hexdigest()
     if 'first_rank' in parent:
         result['first_rank'] = parent['first_rank']
     if args.write:

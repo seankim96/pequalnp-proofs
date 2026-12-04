@@ -17,10 +17,40 @@ def assemble(parent, passes):
     hashes = {}
     for path in [parent,*passes]:
         hashes[path.name] = sha256(path.read_bytes()).hexdigest()
+    processed = {parent.name}
     for path in passes:
         stage = json.loads(path.read_bytes())
+        if 'conditional' in stage and 'representatives' in stage:
+            from order3_case35_third_representatives import audit
+            assert stage['frontier'] == parent.name
+            dependencies = audit(path)
+            pending = {node[:2] for node in frontier}
+            solved = {node for node,donor in dependencies.items() if donor not in pending}
+            frontier = {node for node in frontier if node[:2] not in solved}
+            processed.add(path.name)
+            continue
+        if 'witnesses' in stage and ('closed_seconds' in stage or stage.get('closed_third_menu')):
+            if stage.get('closed_third_menu'):
+                from order3_case35_closed_third_menu import audit
+            else:
+                from order3_case35_repair_audit import audit
+            assert stage['frontier'] == parent.name
+            if 'stage' in stage:
+                assert stage['stage'] in processed
+                assert hashes[stage['stage']] == stage['stage_sha256']
+            proved = audit(path)
+            frontier = {node for node in frontier if node[:2] not in proved}
+            processed.add(path.name)
+            continue
+        processed.add(path.name)
         assert hashes[stage['parent']] == stage['parent_sha256']
         assert stage.get('first_rank') == data.get('first_rank')
+        if 'representatives' in stage:
+            selection = path.with_name(stage['representatives']).read_bytes()
+            assert sha256(selection).hexdigest() == stage['representatives_sha256']
+            chosen = json.loads(selection)
+            assert chosen['frontier_sha256'] == stage['parent_sha256']
+            assert set(tuple(j['path']) for j in stage['jobs']) <= set(map(tuple,chosen['representatives']))
         for job in stage['jobs']:
             node = tuple(job['path'])
             assert node in frontier
