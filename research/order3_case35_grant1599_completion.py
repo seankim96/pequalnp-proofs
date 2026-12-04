@@ -215,6 +215,19 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
         if "auxiliary_packing_profile" in data:
             from order3_case35_auxiliary_profile import verify_auxiliary_profile
             verify_auxiliary_profile(extended, choices, data, recompute)
+        if "two_pivot_screen" in data:
+            from order3_case35_singleton_spectrum import compact_exclusions
+            from collections import Counter
+            screen = data["two_pivot_screen"]
+            rows = screen["rows"]
+            assert compact_exclusions(extended, choices, rows) == screen["verdicts"]
+            if recompute:
+                from order3_case35_initial_cover import FLAGS, cover_solver
+                histogram = Counter()
+                for word in choices:
+                    costs = [cover_solver((*extended, word), n)(FLAGS) for n in rows]
+                    histogram[",".join(map(str, costs))] += 1
+                assert histogram == screen["term_histogram"]
         if "signed_envelopes" in data:
             from order3_case35_initial_cover import FLAGS
             envelopes = data["signed_envelopes"]
@@ -232,7 +245,7 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
                     verify_certificate((*extended, envelope), certs[source], 18)
             size, source, index = max((len(ranks), source, i) for source, bins in envelopes.items()
                                       for i, (_, ranks) in enumerate(bins))
-            assert size == {1870: 865, 1878: 941}[rank]
+            assert size == {1870: 865, 1878: 941, 1887: 942}[rank]
             envelope = int(envelopes[source][index][0], 16)
             bank45 = (*extended, envelope)
             positives = [transpose(bank45, row) for row in range(52)]
