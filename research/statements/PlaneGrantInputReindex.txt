@@ -1,0 +1,8 @@
+∀ (n : Nat) (f : Fin n → Fin n) (C : PEqualNP.CircuitLowerBounds.Circuit),
+    PEqualNP.MetaComplexity.Monotone2 C →
+    ∃ D : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 D ∧
+      D.size = C.size ∧ D.gates.map PEqualNP.CircuitLowerBounds.Gate.op =
+        C.gates.map PEqualNP.CircuitLowerBounds.Gate.op ∧
+      ∀ xs ys : List Bool, xs.length = n → ys.length = n →
+        (∀ i : Fin n, xs.getD i.val false = ys.getD (f i).val false) →
+        C.eval xs = D.eval ys
