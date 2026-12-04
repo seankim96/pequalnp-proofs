@@ -1,0 +1,7 @@
+∀ (w m : Nat) (neg : Fin m → Fin w → Bool)
+  (C : PEqualNP.CircuitLowerBounds.Circuit), PEqualNP.MetaComplexity.Monotone2 C →
+  (∀ i, C.eval (List.ofFn (neg i)) = false) →
+  (∀ i j, i ≠ j → ∃ p : Fin w → Bool, C.eval (List.ofFn p) = true ∧
+    ∀ x, p x = true → neg i x = true ∨ neg j x = true) →
+  m ≤ 2 ^ (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec
+    (motive := fun _ => Bool) true false false (fun _ => false) false g.op)).length
