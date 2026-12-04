@@ -1,0 +1,9 @@
+let prepared : Nat → List Bool := fun (x : Nat) =>
+      let P : PEqualNP.CircuitLowerBounds.Circuit := ⟨[⟨.or, [0, 1]⟩, ⟨.or, [3, 9]⟩, ⟨.and, [15, 27]⟩, ⟨.and, [17, 26]⟩, ⟨.and, [13, 26]⟩, ⟨.and, [13, 27]⟩, ⟨.or, [2, 6]⟩, ⟨.and, [1, 24]⟩, ⟨.and, [15, 32]⟩, ⟨.and, [25, 32]⟩, ⟨.and, [0, 17]⟩, ⟨.and, [0, 23]⟩, ⟨.and, [0, 25]⟩, ⟨.or, [17, 19]⟩, ⟨.or, [20, 24]⟩, ⟨.or, [39, 40]⟩, ⟨.and, [7, 41]⟩, ⟨.or, [28, 34]⟩, ⟨.or, [15, 22]⟩], 44⟩
+      let v := P.wires ((List.range 26).map (fun j => x.testBit j))
+      v ++ [(v.getD 8 false && v.getD 25 false) || (v.getD 26 false && v.getD 41 false)]
+∀ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C →
+    (∀ p ∈ ([8193, 8194, 8200, 8704, 16386, 16388, 16400, 17408, 32772, 32776, 32800, 34816, 65544, 65552, 65600, 69632, 131073, 131088, 131104, 131200, 262146, 262176, 262208, 262400, 524292, 524352, 524416, 524800, 1048584, 1048704, 1048832, 1049600, 2097168, 2097408, 2097664, 2099200, 4194336, 4194816, 4195328, 4198400, 8388609, 8388672, 8389632, 8390656, 16777218, 16777344, 16779264, 16781312, 33554433, 33554436, 33554688, 33558528] : List Nat), C.eval (prepared p) = true) →
+    (∀ n ∈ ([1102401, 1233472] : List Nat), C.eval (prepared n) = false) →
+    18 ≤ (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec
+      (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length

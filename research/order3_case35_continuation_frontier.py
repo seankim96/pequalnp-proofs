@@ -12,7 +12,8 @@ from order3_case35_initial_cover import FLAGS
 def assemble(parent, passes):
     data = json.loads(parent.read_bytes())
     original = [(r,) for r in data['remaining_indices']]
-    frontier = set(original)
+    frontier = set(map(tuple, data.get("next_paths", original)))
+    assert {p[0] for p in frontier} == set(data["remaining_indices"])
     hashes = {}
     for path in [parent,*passes]:
         hashes[path.name] = sha256(path.read_bytes()).hexdigest()
@@ -35,7 +36,7 @@ def assemble(parent, passes):
     bank = tuple(parent_pool())
     base = (*bank, bank[28] | bank[34])
     seconds = unions(set(base) | {w & bank[32] for w in base})
-    assert len(seconds) == data["second_choices"] == 2515
+    assert len(seconds) == data.get("second_choices", 2515) == 2515
     closed = sorted(set(range(len(seconds))) - roots)
     transfers = []
     for rank in sorted(roots):
@@ -56,7 +57,7 @@ def assemble(parent, passes):
     transferred={r["rank"] for r in transfers}
     frontier={node for node in frontier if node[0] not in transferred}
     roots-=transferred
-    return dict(transfers=transfers,assignment='L-meta-2625',first=[28,34],input_sha256=hashes,
+    return dict(second_choices=len(seconds),transfers=transfers,assignment='L-meta-2625',first=[28,34],input_sha256=hashes,
                 excluded=[r for r, in original if r not in roots],
                 remaining_indices=sorted(roots),next_paths=sorted(frontier))
 
