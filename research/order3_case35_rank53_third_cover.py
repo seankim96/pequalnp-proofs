@@ -12,12 +12,12 @@ from order3_case35_joint_pivots import canonical_cover, direct_cover
 from order3_case35_rank3_third_or import digest, unions
 
 
-def census(third=None, later=()):
+def census(third=None, later=(), *, second_rank=53):
     b = tuple(parent_pool())
     base = (*b, b[28] | b[34])
     secs = unions(set(base) | {w & b[32] for w in base})
     assert secs[53] == b[12] | b[42]
-    bank = (*base, secs[53])
+    bank = (*base, secs[second_rank])
     _, terms = canonical_terms(bank)
     limit = 18
     path = () if third is None else (third, *later)
@@ -52,7 +52,8 @@ def census(third=None, later=()):
                     excluded.append([i,"joint",tight,c])
                     continue
             remaining.append(i)
-    return dict(second_rank=53, first=[28,34], second=[12,42], third_rank=third, choice_count=len(choices),
+    return dict(second_rank=second_rank, first=[28,34],
+                second=[12,42] if second_rank == 53 else None, third_rank=third, choice_count=len(choices),
                 ordered_choices_sha256=digest(choices), residual_ors=limit-1,
                 excluded=excluded, remaining_indices=remaining)
 
