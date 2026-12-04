@@ -203,6 +203,12 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
                     verify_certificate((*extended, choices[r]), certs[source], 18)
             if recompute:
                 assert shared_packings(extended, choices, certs) == groups
+        if "singleton_spectrum" in data:
+            from order3_case35_singleton_spectrum import compact_exclusions, spectrum
+            assert spectrum(extended, choices, replay=recompute) == data["singleton_spectrum"]
+            compact = data["compact_projection"]
+            assert compact_exclusions(extended, choices, compact["rows"]) == compact["verdicts"]
+            assert compact["verdicts"]["remaining"] == sorted(map(int, data["exchange_donors"]))
         if "auxiliary_packing_profile" in data:
             from order3_case35_auxiliary_profile import verify_auxiliary_profile
             verify_auxiliary_profile(extended, choices, data, recompute)

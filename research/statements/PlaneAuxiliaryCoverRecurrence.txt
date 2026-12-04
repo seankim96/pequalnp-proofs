@@ -1,0 +1,10 @@
+∀ (cols : List (Nat → Bool)) (w : Nat → Bool) (ps : List Nat) (n k : Nat),
+  let cover := fun (rows : List Nat) (m : Nat) => ∃ fs : List (Nat → Bool),
+    fs.length ≤ m ∧ (∀ f ∈ fs, f ∈ cols ∧ f n = false) ∧ ∀ p ∈ rows, fs.any (fun f => f p) = true
+  ps ≠ [] → (
+  (∃ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C ∧
+    (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec
+      (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length ≤ k ∧
+    (∀ p ∈ ps, C.eval ((cols ++ [w]).map (fun f => f p)) = true) ∧
+    C.eval ((cols ++ [w]).map (fun f => f n)) = false) ↔
+    cover ps (k+1) ∨ (w n = false ∧ cover (ps.filter (fun p => !(w p))) k))
