@@ -18,6 +18,7 @@ def assemble(parent, passes):
     for path in [parent,*passes]:
         hashes[path.name] = sha256(path.read_bytes()).hexdigest()
     processed = {parent.name}
+    completed_jobs = {}
     for path in passes:
         stage = json.loads(path.read_bytes())
         if 'conditional' in stage and 'representatives' in stage:
@@ -53,12 +54,17 @@ def assemble(parent, passes):
             assert set(tuple(j['path']) for j in stage['jobs']) <= set(map(tuple,chosen['representatives']))
         for job in stage['jobs']:
             node = tuple(job['path'])
+            if node in completed_jobs:
+                # Overlapping passes may replay a node. Require identical results.
+                assert job == completed_jobs[node]
+                continue
             assert node in frontier
             if job['verdict'] == 'UNKNOWN':
                 continue
             assert job['verdict'] == 'COMPLETE'
             survivors = job['survivors']
             assert survivors == sorted(set(survivors)) and all(0 <= r < job['count'] for r in survivors)
+            completed_jobs[node] = job
             frontier.remove(node)
             frontier.update((*node,r) for r in survivors)
     roots = {p[0] for p in frontier}
