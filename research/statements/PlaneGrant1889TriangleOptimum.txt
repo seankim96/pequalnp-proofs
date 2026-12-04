@@ -1,0 +1,9 @@
+let pos : List Nat := [1140858881, 1140858882, 2281709576, 2281710080, 8796160147458, 8800388005892, 8796093038608, 8796093039616, 21474869252, 402685960, 32800, 34816, 134283272, 65552, 4295032896, 69632, 2818102657025, 2748779200528, 2748779200544, 7146825711744, 8796160393218, 262176, 4295229504, 262400, 2753074561028, 2753074561088, 7146826104960, 2748913811968, 3298670149640, 7696582443136, 3298535932160, 3298535932928, 2097168, 2097408, 136315392, 2099200, 4194336, 138412544, 4195328, 4198400, 137514450945, 4303355968, 8389632, 8390656, 3307208704002, 7696598171776, 3298551662592, 3298551664640, 274978570241, 38688260100, 33554688, 33558528]
+  let neg : List Nat := [3870773383746, 3905166672450, 3887718337090]
+  let separates := fun (C : PEqualNP.CircuitLowerBounds.Circuit) =>
+    (∀ x ∈ pos, C.eval ((List.range 44).map (fun j => x.testBit j)) = true) ∧
+    (∀ x ∈ neg, C.eval ((List.range 44).map (fun j => x.testBit j)) = false)
+  (∃ D : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 D ∧
+    separates D ∧ D.gates.length = 20) ∧
+  ∀ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C → separates C →
+    18 ≤ (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length ∧ 2 ≤ (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec (motive := fun _ => Bool) true false false (fun _ => false) false g.op)).length ∧ 20 ≤ C.gates.length

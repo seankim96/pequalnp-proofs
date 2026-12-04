@@ -107,6 +107,9 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
     assert len(choices) == data["packing"]["second_choices"]
     digest = sha256(b"".join(w.to_bytes(65, "little") for w in choices)).hexdigest()
     assert digest == data["ordered_second_words_sha256"]
+    if "triangle_optimum" in data:
+        from order3_case35_triangle import audit as audit_triangle
+        audit_triangle(bank, first, data)
     if "two_pivot_optimum" in data:
         from functools import reduce
         from operator import and_, or_
