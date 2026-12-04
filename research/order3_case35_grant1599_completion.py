@@ -87,8 +87,18 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
     first = [int(x, 16) for x in json.loads(raw)]
     bank = tuple(parent_pool())
     rank = data["packing"]["first"]
-    i, j = data.get("first_operands", [13, 22])
-    assert first[rank] == bank[i] | bank[j]
+    factors = data.get("first_conjunctions")
+    if factors is None:
+        factors = [[i] for i in data.get("first_operands", [13, 22])]
+    assert len(factors) == 2 and all(factors)
+    operands = []
+    for term in factors:
+        word = (1 << 520) - 1
+        for i in term:
+            assert 0 <= i < len(bank)
+            word &= bank[i]
+        operands.append(word)
+    assert first[rank] == operands[0] | operands[1]
     before = prior["remaining_indices"]
     assert rank in before and [r for r in before if r != rank] == data["remaining_indices"]
     extended = (*bank, first[rank])
@@ -210,13 +220,30 @@ def audit(recompute, checkpoint=LEDGER, run_raw=False, instance=None):
                     verify_certificate((*extended, envelope), certs[source], 18)
             size, source, index = max((len(ranks), source, i) for source, bins in envelopes.items()
                                       for i, (_, ranks) in enumerate(bins))
-            assert size == 865
+            assert size == {1870: 865, 1878: 941}[rank]
             envelope = int(envelopes[source][index][0], 16)
             bank45 = (*extended, envelope)
             positives = [transpose(bank45, row) for row in range(52)]
             pivots = [transpose(bank45, 52 + row) for row, _ in certs[source]["single"]]
-            statement = Path("research/statements/PlaneGrant1870EnvelopeBound.txt").read_text()
+            statement = Path(f"research/statements/PlaneGrant{rank}EnvelopeBound.txt").read_text()
             assert statement.startswith(f"let ps : List Nat := {positives}\n  let ns : List Nat := {pivots}\n")
+            if "projection_witness" in data:
+                witness = data["projection_witness"]
+                wires = witness["inputs"]
+                assert len(wires) == 19 and len(set(wires)) == 19
+                output = 0
+                for i in wires:
+                    assert 0 <= i < len(extended)
+                    output |= extended[i]
+                assert output & FLAGS == FLAGS
+                rejected = [n for n in range(468) if not (output >> (52 + n)) & 1]
+                assert rejected == witness["rejected_negative_rows"] == [48]
+                # The 45th input is an arbitrary auxiliary bit. Gates begin after it.
+                source_text = Path(f"lean/PEqualNP/Research/PlaneGrant{rank}EnvelopeBound.lean").read_text()
+                gate_list = source_text.split("private def witness :", 1)[1].split("private theorem", 1)[0]
+                actual = re.findall(r"⟨\.or, \[(\d+), (\d+)\]⟩", gate_list)
+                expected = [(str(wires[0] if j == 0 else 44+j), str(w)) for j, w in enumerate(wires[1:])]
+                assert actual == expected and "], 62⟩" in gate_list
         if "all_true_pivot_groups" in data:
             from order3_case35_initial_cover import FLAGS
             counted = set()
