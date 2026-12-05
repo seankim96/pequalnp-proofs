@@ -1,0 +1,8 @@
+let p : Fin 18 → BitVec 46 := fun i => (#[38688260100, 38482923751424, 35184380479488, 138412544, 35184374188032, 3298535932928, 2748913811968, 35184439459842, 20890721976576, 2748779200544, 11614195679233, 69632, 4295032896, 2748779200528, 3298670149640, 35184372123648, 4294983684, 2281710080] : Array (BitVec 46))[i.val]!
+  let neg : BitVec 46 := 39037697198598
+  let depth : PEqualNP.ReadOnceFormula.Formula 46 → Nat :=
+    PEqualNP.ReadOnceFormula.Formula.rec (fun _ => 0)
+      (fun o _ _ l r => PEqualNP.ReadOnceFormula.Op.rec (motive := fun _ => Nat) (max l r) (max l r + 1) o)
+  ∀ t : PEqualNP.ReadOnceFormula.Formula 46,
+    t.eval (fun k => neg.getLsbD k.val) = false →
+    (∀ i, t.eval (fun k => (p i).getLsbD k.val) = true) → 5 ≤ depth t
