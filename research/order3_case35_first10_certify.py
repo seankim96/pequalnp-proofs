@@ -27,7 +27,7 @@ def audit_root(second_rank, first_rank=10):
         bank += (bank[a] & bank[b] if is_and else bank[a] | bank[b],)
     assert bank == tuple(parent_pool())
     other_wire = {61:42, 82:0}[second_rank]
-    first_word = {10:bank[36] | (bank[19] & bank[32]), 12:bank[30] | bank[37]}[first_rank]
+    first_word = {10:bank[36] | (bank[19] & bank[32]), 12:bank[30] | bank[37], 13:bank[31] | bank[37]}[first_rank]
     for rank, expected in [(first_rank, first_word),
                            (second_rank,bank[12] | bank[other_wire])]:
         assert unions(set(bank) | {w & bank[32] for w in bank})[rank] == expected
@@ -93,13 +93,16 @@ def certify(job, first_rank=10):
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--second-rank', type=int, choices=[61,82], default=61)
-    parser.add_argument('--first-rank', type=int, choices=[10,12], default=10)
+    parser.add_argument('--first-rank', type=int, choices=[10,12,13], default=10)
     args = parser.parse_args()
     rank = args.second_rank
+    if args.first_rank == 13 and rank != 61:
+        parser.error('only second rank 61 is recorded under first rank 13')
     audit_root(rank, args.first_rank)
     ledger_prefix, run, depth = {
         (10, 61): ('case35-first10', 215, 3),
         (10, 82): ('case35-first10-r82', 216, 2),
+        (13, 61): ('case35-first13-r61', 219, 3),
         (12, 61): ('case35-first12-r61', 217, 3),
         (12, 82): ('case35-first12-r82', 218, 2),
     }[args.first_rank, rank]
