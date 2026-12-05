@@ -35,3 +35,5 @@ done
 python -m unittest discover -s research -p 'test_order3_case35*.py'
 node tools/check-lean.mjs lean/PEqualNP/Research/PlaneCase35R214PackedExtensions.lean research/statements/PlaneCase35R214PackedExtensions.txt check
 ```
+
+The pinned project checker returned **ACCEPTED (check)** for PlaneCase35R214PackedExtensions against the archived auxiliary statement. The kernel rechecked 2,188 constants using propext, Quot.sound and Classical.choice. The manifest matched the single submission file and all 94 definitions files. The checker, pinned configuration and definitions matched upstream commit 700f38a0cbcea7db5bbb8205e49535610fb94fa9. Verified source SHA-256: 9182da0c8c4c5110fe4e5f577c36a2769eff8ba0692a8a43a940da12773b5a69. The one-file fork branch is research/l-meta-2625-r214-packed-extensions. The desk issued no lease or submission for this auxiliary result.
