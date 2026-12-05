@@ -1,0 +1,15 @@
+∀ (width k : Nat) (positives pivots : List Nat),
+  let packed := fun (ns : List Nat) (m : Nat) => ∃ ps : List Nat,
+    (∀ i : Fin m, ps.getD i.val 0 ∈ positives) ∧
+    (∀ i j : Fin m, i ≠ j → ns.any (fun n =>
+      let common := ps.getD i.val 0 &&& ps.getD j.val 0
+      decide (common &&& n = common)) = true)
+  ∀ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C →
+    (∀ p ∈ positives, C.eval ((List.range width).map (fun j => p.testBit j)) = true) →
+    (∀ n ∈ pivots, C.eval ((List.range width).map (fun j => n.testBit j)) = false) →
+    (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec
+      (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length ≤ k →
+    ∀ s B : Nat, pivots.Nodup →
+    (∀ n ∈ pivots, packed [n] (k + 1 - s)) →
+    (∀ ns : List Nat, ns.Sublist pivots → ns.length = B + 1 → packed ns (k + 2)) →
+    pivots.length ≤ B * ((List.range (s+1)).map (fun i => Nat.choose k i)).sum

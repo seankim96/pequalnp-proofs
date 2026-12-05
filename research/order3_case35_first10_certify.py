@@ -1,4 +1,5 @@
-"""Check the (10,61) subtree using explicit packings and proof-producing SAT."""
+"""Check a recorded first-rank-10 subtree using explicit packings and proof-producing SAT."""
+import argparse
 from concurrent.futures import ProcessPoolExecutor
 from hashlib import sha256
 from pathlib import Path
@@ -17,14 +18,16 @@ from order3_prefix_search import test_rows
 
 ROOT = Path(__file__).resolve().parent
 
-def audit_root():
+def audit_root(second_rank):
     rows = test_rows()
     assert len(rows) == 520 and all(label == (i < 52) for i,(_,label) in enumerate(rows))
     bank = tuple(sum(((raw >> j) & 1) << i for i,(raw,_) in enumerate(rows)) for j in range(26))
     for is_and,a,b in (*PREFIX13,*POINT7):
         bank += (bank[a] & bank[b] if is_and else bank[a] | bank[b],)
     assert bank == tuple(parent_pool())
-    for rank, expected in [(10,bank[36] | (bank[19] & bank[32])), (61,bank[12] | bank[42])]:
+    other_wire = {61:42, 82:0}[second_rank]
+    for rank, expected in [(10,bank[36] | (bank[19] & bank[32])),
+                           (second_rank,bank[12] | bank[other_wire])]:
         assert unions(set(bank) | {w & bank[32] for w in bank})[rank] == expected
         bank += (expected,)
 
@@ -86,9 +89,23 @@ def certify(job):
     return record
 
 if __name__=='__main__':
-    audit_root()
-    jobs = [j for level in ['thirds','fourths','fifths']
-            for j in json.loads((ROOT/'results'/f'case35-first10-{level}-215.json').read_bytes())['jobs']]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--second-rank', type=int, choices=[61,82], default=61)
+    rank = parser.parse_args().second_rank
+    audit_root(rank)
+    name, levels = (('case35-first10-{}-215.json', ['thirds','fourths','fifths'])
+                    if rank == 61 else ('case35-first10-r82-{}-216.json', ['thirds','fourths']))
+    jobs = []
+    pending = {(rank,)}
+    for level in levels:
+        stage = json.loads((ROOT/'results'/name.format(level)).read_bytes())
+        assert stage['first_rank'] == 10
+        paths = [tuple(job['path']) for job in stage['jobs']]
+        assert set(paths) == pending and len(paths) == len(pending)
+        pending = {(*path, child) for path, job in zip(paths, stage['jobs'])
+                   for child in job['survivors']}
+        jobs.extend(stage['jobs'])
+    assert not pending
     with ProcessPoolExecutor(max_workers=3) as pool:
         for record in pool.map(certify,jobs):
             print(json.dumps(record,separators=(',',':')),flush=True)
