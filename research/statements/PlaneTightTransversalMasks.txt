@@ -1,0 +1,9 @@
+∀ (m n : Nat) (rows : Fin (m+1) → Fin n → Nat) (pivot : Fin (m+1) → Nat)
+    (i j : Fin (m+1) → Fin n),
+  let fits := fun (a x : Nat) => a &&& x = a
+  let legal := fun (f : Fin (m+1) → Fin n) (a : Nat) =>
+    ∀ r, ¬ fits a (pivot r) ∧ ∀ k, (fits a (rows r k) ↔ k = f r)
+  let canonical := fun (f : Fin (m+1) → Fin n) =>
+    (List.ofFn (fun r => rows r (f r))).foldr Nat.land (rows 0 (f 0))
+  ((∃ a b : Nat, legal i a ∧ legal j b ∧ ∀ r, i r ≠ j r) ↔
+    legal i (canonical i) ∧ legal j (canonical j) ∧ ∀ r, i r ≠ j r)
