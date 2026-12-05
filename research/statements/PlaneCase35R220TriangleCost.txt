@@ -1,0 +1,8 @@
+∀ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C →
+  let bits := fun (x : Nat) => (List.range 45).map (fun i => x.testBit i)
+  let sig := fun (i : Nat) => ((C.wires (bits 0x44002001)).getD i false,
+      (C.wires (bits 0x200010)).getD i false, (C.wires (bits 0x68000020080)).getD i false)
+  (∀ t ∈ ([(true,true,false),(true,false,true),(false,true,true)] : List (Bool × Bool × Bool)),
+    ∃ i, sig i = t) →
+  3 ≤ (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec
+    (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length
