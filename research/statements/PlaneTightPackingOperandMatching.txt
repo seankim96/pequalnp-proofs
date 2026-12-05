@@ -1,0 +1,14 @@
+∀ (width n m : Nat) (packed : Fin m → Fin n → Nat) (negative : Fin m → Nat),
+  (∀ t i, (packed t i).testBit width = false) →
+  (∀ t i j, i ≠ j → (packed t i &&& packed t j) &&& negative t = packed t i &&& packed t j) →
+  ∀ (a b : Nat),
+  let hit := fun (m x : Nat) => decide (m &&& x = m)
+  let ext := fun (x : Nat) => if hit a x || hit b x then x ||| 2^width else x
+  ∀ C : PEqualNP.CircuitLowerBounds.Circuit,
+    PEqualNP.MetaComplexity.Monotone2 C →
+    (∀ t i, C.eval ((List.range (width + 1)).map (fun j => (ext (packed t i)).testBit j)) = true) →
+    (∀ r, C.eval ((List.range (width + 1)).map (fun j => (ext (negative r)).testBit j)) = false) →
+    (C.gates.filter (fun g => PEqualNP.CircuitLowerBounds.GateOp.rec (motive := fun _ => Bool) false true false (fun _ => false) false g.op)).length + 2 ≤ n →
+    ∀ r, hit a (negative r) = false ∧ hit b (negative r) = false ∧
+      ∃ i j : Fin n, i ≠ j ∧ ∀ k : Fin n,
+        (hit a (packed r k) = true ↔ k = i) ∧ (hit b (packed r k) = true ↔ k = j)
