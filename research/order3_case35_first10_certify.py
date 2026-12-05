@@ -98,6 +98,7 @@ if __name__=='__main__':
     rank = args.second_rank
     audit_root(rank, args.first_rank)
     ledger_prefix, run, depth = {
+        (14, 61): ('case35-first14-r61', 222, 3),
         (14, 32): ('case35-first14-r32', 221, 2),
         (10, 61): ('case35-first10', 215, 3),
         (10, 82): ('case35-first10-r82', 216, 2),
