@@ -26,10 +26,10 @@ def audit_root(second_rank, first_rank=10):
     for is_and,a,b in (*PREFIX13,*POINT7):
         bank += (bank[a] & bank[b] if is_and else bank[a] | bank[b],)
     assert bank == tuple(parent_pool())
-    other_wire = {61:42, 82:0}[second_rank]
-    first_word = {10:bank[36] | (bank[19] & bank[32]), 12:bank[30] | bank[37], 13:bank[31] | bank[37]}[first_rank]
+    second_inputs = {32:(42,43), 61:(12,42), 82:(12,0)}[second_rank]
+    first_word = {10:bank[36] | (bank[19] & bank[32]), 12:bank[30] | bank[37], 13:bank[31] | bank[37], 14:bank[36] | bank[37]}[first_rank]
     for rank, expected in [(first_rank, first_word),
-                           (second_rank,bank[12] | bank[other_wire])]:
+                           (second_rank,(bank + (first_word,))[second_inputs[0]] | (bank + (first_word,))[second_inputs[1]])]:
         assert unions(set(bank) | {w & bank[32] for w in bank})[rank] == expected
         bank += (expected,)
 
@@ -92,12 +92,13 @@ def certify(job, first_rank=10):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--second-rank', type=int, choices=[61,82], default=61)
-    parser.add_argument('--first-rank', type=int, choices=[10,12,13], default=10)
+    parser.add_argument('--second-rank', type=int, choices=[32,61,82], default=61)
+    parser.add_argument('--first-rank', type=int, choices=[10,12,13,14], default=10)
     args = parser.parse_args()
     rank = args.second_rank
     audit_root(rank, args.first_rank)
     ledger_prefix, run, depth = {
+        (14, 32): ('case35-first14-r32', 221, 2),
         (10, 61): ('case35-first10', 215, 3),
         (10, 82): ('case35-first10-r82', 216, 2),
         (13, 82): ('case35-first13-r82', 220, 2),
