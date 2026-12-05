@@ -97,12 +97,14 @@ if __name__=='__main__':
     args = parser.parse_args()
     rank = args.second_rank
     audit_root(rank, args.first_rank)
-    name, levels = (('case35-first10-{}-215.json', ['thirds','fourths','fifths'])
-                    if rank == 61 else ('case35-first10-r82-{}-216.json', ['thirds','fourths']))
-    if args.first_rank == 12:
-        if rank != 61:
-            parser.error("only second rank 61 is recorded for first rank 12")
-        name, levels = 'case35-first12-r61-{}-217.json', ['thirds','fourths','fifths']
+    ledger_prefix, run, depth = {
+        (10, 61): ('case35-first10', 215, 3),
+        (10, 82): ('case35-first10-r82', 216, 2),
+        (12, 61): ('case35-first12-r61', 217, 3),
+        (12, 82): ('case35-first12-r82', 218, 2),
+    }[args.first_rank, rank]
+    levels = ['thirds', 'fourths', 'fifths'][:depth]
+    name = ledger_prefix + '-{}-' + str(run) + '.json'
     jobs = []
     pending = {(rank,)}
     for level in levels:
