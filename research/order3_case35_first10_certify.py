@@ -96,12 +96,11 @@ if __name__=='__main__':
     parser.add_argument('--first-rank', type=int, choices=[10,12,13], default=10)
     args = parser.parse_args()
     rank = args.second_rank
-    if args.first_rank == 13 and rank != 61:
-        parser.error('only second rank 61 is recorded under first rank 13')
     audit_root(rank, args.first_rank)
     ledger_prefix, run, depth = {
         (10, 61): ('case35-first10', 215, 3),
         (10, 82): ('case35-first10-r82', 216, 2),
+        (13, 82): ('case35-first13-r82', 220, 2),
         (13, 61): ('case35-first13-r61', 219, 3),
         (12, 61): ('case35-first12-r61', 217, 3),
         (12, 82): ('case35-first12-r82', 218, 2),
