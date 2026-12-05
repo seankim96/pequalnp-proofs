@@ -52,7 +52,11 @@ def certifies(tests, word):
 
 def generate(stage):
     bank, words = choices(stage)
-    tight_size = 21-stage
+    return generate_at(bank, words, [9,464,2514,3535][:stage-1])
+
+
+def generate_at(bank, words, path):
+    tight_size = 20-len(path)
     positive = [transpose(bank,i) for i in range(52)]
     negative = [transpose(bank,52+r) for r in range(468)]
     pivots = [r for r in range(468) if cover_solver(bank,r)(FLAGS) >= tight_size]
@@ -92,7 +96,7 @@ def generate(stage):
             assert rank in hits
             remaining -= hits
             certificates.append(dict(seed=rank, pivots=ns, flags=packs, removed=len(hits)))
-    return dict(path=[9,464,2514,3535][:stage-1], choices=len(words), sha256=digest(words),
+    return dict(path=list(path), choices=len(words), sha256=digest(words),
                 nodes_per_clique=NODE_LIMIT, calls=dict(work),
                 certificates=certificates, uncovered=sorted(remaining))
 

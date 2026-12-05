@@ -14,6 +14,13 @@ def encode(stage, control=False):
     tag = {4:'fourth', 5:'fifth'}[stage]
     certificate = Path(__file__).with_name('results') / f'case35-first9-{tag}-packs-214.json'
     packs = json.loads(certificate.read_bytes())['certificates']
+    if control and stage != 4:
+        raise ValueError('the positive control is the surviving fourth OR')
+    targets = [words[3535]] if stage == 4 else []
+    return evasion_cnf(bank, packs, [] if control else targets, words[3535] if control else None)
+
+
+def evasion_cnf(bank, packs, targets, fixed=None):
     rows = [transpose(bank,i) for i in range(520)]
     clauses = []
     last = 2*len(bank)
@@ -49,17 +56,11 @@ def encode(stage, control=False):
                 assert witnesses
                 bad.add(invalid(i,j,witnesses))
         clauses.append(sorted(bad))
-    if stage == 4:
-        canonical = words[3535]
-        if control:
-            # Realizable surviving OR, positive control for the CNF.
-            clauses.extend([[c if canonical >> i & 1 else -c] for i,c in enumerate(col)])
-        else:
-            # Ask for an evading output not dominated on signed rows by rank 3535.
-            clauses.append([c for i,c in enumerate(col[:52]) if not canonical >> i & 1] +
-                           [-c for i,c in enumerate(col[52:],52) if canonical >> i & 1])
-    elif control:
-        raise ValueError('the positive control is the surviving fourth OR')
+    for canonical in targets:
+        clauses.append([c for i,c in enumerate(col[:52]) if not canonical >> i & 1] +
+                       [-c for i,c in enumerate(col[52:],52) if canonical >> i & 1])
+    if fixed is not None:
+        clauses.extend([[c if fixed >> i & 1 else -c] for i,c in enumerate(col)])
     return f'p cnf {last} {len(clauses)}\n'+''.join(' '.join(map(str,c))+' 0\n' for c in clauses)
 
 

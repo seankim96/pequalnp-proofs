@@ -1,0 +1,94 @@
+"""Check the (10,61) subtree using explicit packings and proof-producing SAT."""
+from concurrent.futures import ProcessPoolExecutor
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
+import subprocess
+
+from order3_case35_first5_rank61_replay import children, unions
+from order3_case35_first9_rank464_packings import generate_at, obligations
+from order3_case35_grant1584_packing import transpose
+from order3_case35_h19_masked_point_pairs import parent_pool
+from order3_case35_rank3_third_or import digest
+from order3_case35_rank464_cnf import evasion_cnf
+from order3_case35_star_packings import PREFIX13, POINT7
+from order3_prefix_search import test_rows
+
+ROOT = Path(__file__).resolve().parent
+
+def audit_root():
+    rows = test_rows()
+    assert len(rows) == 520 and all(label == (i < 52) for i,(_,label) in enumerate(rows))
+    bank = tuple(sum(((raw >> j) & 1) << i for i,(raw,_) in enumerate(rows)) for j in range(26))
+    for is_and,a,b in (*PREFIX13,*POINT7):
+        bank += (bank[a] & bank[b] if is_and else bank[a] | bank[b],)
+    assert bank == tuple(parent_pool())
+    for rank, expected in [(10,bank[36] | (bank[19] & bank[32])), (61,bank[12] | bank[42])]:
+        assert unions(set(bank) | {w & bank[32] for w in bank})[rank] == expected
+        bank += (expected,)
+
+
+def certify(job):
+    path = [10,*job['path']]
+    bank = tuple(parent_pool())
+    for rank in path:
+        menu = (unions(set(bank) | {w & bank[32] for w in bank})
+                if len(bank) < 45 else children(bank))
+        bank += (menu[rank],)
+    words = children(bank)
+    assert digest(words) == job['choices_sha256'] and len(words) == job['count']
+    assert job['verdict'] == 'COMPLETE'
+    d = generate_at(bank,words,path)
+    positive = [transpose(bank,i) for i in range(52)]
+    negative = [transpose(bank,52+r) for r in range(468)]
+    for c in d['certificates']:
+        obligations(positive,negative,c['pivots'],c['flags'],20-len(path))
+    targets = job['survivors']
+    cnf = evasion_cnf(bank,d['certificates'],[words[r] for r in targets])
+    record = dict(path=path,targets=targets,packing=d,cnf_sha256=sha256(cnf.encode()).hexdigest(),
+                  header=cnf.splitlines()[0],sat_seconds=120,lrat_seconds=90)
+    with TemporaryDirectory() as folder:
+        f = Path(folder)/'case.cnf'
+        proof = f.with_suffix('.lrat')
+        f.write_text(cnf)
+        try:
+            sat = subprocess.run(['cadical','-q','--lrat',f,proof],timeout=120,capture_output=True)
+            if sat.returncode==20:
+                v = subprocess.run(['lean','--run',ROOT/'CheckCase35LRAT.lean',f,proof],
+                                   timeout=90,capture_output=True,check=True)
+                record.update(verdict='UNSAT',lrat_sha256=sha256(proof.read_bytes()).hexdigest(),
+                              checked=v.stdout.decode().strip())
+            elif sat.returncode==10:
+                record['verdict']='SAT'
+            else:
+                raise RuntimeError((sat.returncode,sat.stderr))
+            controls = []
+            for rank in targets:
+                fixed = evasion_cnf(bank,d['certificates'],[],fixed=words[rank])
+                f.write_text(fixed)
+                try:
+                    positive_control = subprocess.run(['cadical','-q',f],timeout=120,capture_output=True)
+                except subprocess.TimeoutExpired:
+                    controls.append(dict(rank=rank,verdict='UNKNOWN'))
+                    continue
+                if positive_control.returncode != 10:
+                    raise RuntimeError(('unexpected positive control result',rank,positive_control.returncode))
+                model = {int(x) for line in positive_control.stdout.decode().splitlines()
+                         if line.startswith('v ') for x in line[2:].split() if int(x)}
+                clauses = fixed.splitlines()[1:]
+                assert not any(-x in model for x in model)
+                assert all(any(int(x) in model for x in clause.split()[:-1]) for clause in clauses)
+                controls.append(dict(rank=rank,verdict='SAT',cnf_sha256=sha256(fixed.encode()).hexdigest()))
+            record['controls'] = controls
+        except subprocess.TimeoutExpired:
+            record['verdict']='UNKNOWN'
+    return record
+
+if __name__=='__main__':
+    audit_root()
+    jobs = [j for level in ['thirds','fourths','fifths']
+            for j in json.loads((ROOT/'results'/f'case35-first10-{level}-215.json').read_bytes())['jobs']]
+    with ProcessPoolExecutor(max_workers=3) as pool:
+        for record in pool.map(certify,jobs):
+            print(json.dumps(record,separators=(',',':')),flush=True)
