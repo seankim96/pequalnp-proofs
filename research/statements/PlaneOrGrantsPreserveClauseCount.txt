@@ -1,0 +1,6 @@
+∀ (n m : Nat) (joins : List (Nat × Nat)) (f : List Bool → Bool),
+    let fits := fun (js : List (Nat × Nat)) =>
+      ∃ cs : List (List Nat), cs.length = m ∧ ∀ x : List Bool, x.length = n →
+        let bank := js.foldl (fun w j => w ++ [w.getD j.1 false || w.getD j.2 false]) x
+        cs.all (fun c => c.any (fun i => bank.getD i false)) = f x
+    fits joins ↔ fits []
