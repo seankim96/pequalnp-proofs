@@ -1,0 +1,7 @@
+∀ {ι α β : Type} (m k : Nat) (pos : α → Finset ι) (neg : β → ι → Prop),
+    (∀ p, (pos p).card ≤ k) →
+    ((∃ clause : Fin m → ι → Prop,
+      (∀ c p, ∃ w ∈ pos p, clause c w) ∧
+      (∀ q, ∃ c, ∀ w, clause c w → ¬ neg q w)) ↔
+     ∃ color : β → Fin m, ∀ c (T : Finset β), T.card ≤ k →
+       (∀ q ∈ T, color q = c) → ∀ p, ∃ w ∈ pos p, ∀ q ∈ T, ¬ neg q w)
