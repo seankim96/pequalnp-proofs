@@ -1,0 +1,5 @@
+∀ {ι : Type} (guard : ι) (cs : List (List ι × List ι)),
+    ∃ base : List (List ι),
+      base.length = cs.length + cs.countP (fun c => !c.2.isEmpty) ∧
+      ∀ row : ι → Bool, base.all (fun c => c.any row) =
+        cs.all (fun c => c.1.any row || c.2.any (fun i => row guard && row i))
