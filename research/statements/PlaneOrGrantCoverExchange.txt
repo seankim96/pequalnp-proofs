@@ -1,0 +1,6 @@
+∀ {ι : Type} [DecidableEq ι] (bank : Finset (Finset ι)) (a b target : Finset ι)
+    (k : ℕ), a ∈ bank → b ∈ bank → a ≠ b →
+    let hits := fun (c : Finset (Finset ι)) => ∀ x ∈ target, ∃ s ∈ c, x ∈ s
+    (∃ c ⊆ insert (a ∪ b) bank, c.card ≤ k ∧ hits c) ↔
+      (∃ c ⊆ bank, c.card ≤ k ∧ hits c) ∨
+      (∃ c ⊆ bank, a ∈ c ∧ b ∈ c ∧ c.card ≤ k + 1 ∧ hits c)
