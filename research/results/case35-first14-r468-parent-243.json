@@ -1,0 +1,1 @@
+{"first_rank": 14, "seconds_per_node": 150, "jobs": [{"path": [468], "count": 4118, "survivors": [1797, 2511, 2518, 2778, 2797, 3442, 3460], "choices_sha256": "f57d22292e099720ef0a58984c940b7d42b3db9735703c68821d1379cd13114e", "exclusions_sha256": "fb323a544643dc5d3c4d11ac230de7d1a55ea606f069e0b30e78e9c4a25733ed", "verdict": "COMPLETE"}]}

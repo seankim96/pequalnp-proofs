@@ -1,0 +1,5 @@
+∀ {R C : Type} (rows : Finset R) (clauses : Finset C)
+    (rejects : C → R → Bool) (price : R → ℕ) (cost : C → ℕ) (scale : ℕ),
+    (∀ r ∈ rows, ∃ c ∈ clauses, rejects c r = true) →
+    (∀ c ∈ clauses, (∑ r ∈ rows, if rejects c r then price r else 0) ≤ scale * cost c) →
+    (∑ r ∈ rows, price r) ≤ scale * ∑ c ∈ clauses, cost c
