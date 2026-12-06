@@ -1,0 +1,8 @@
+∀ (n : Nat) (C : PEqualNP.CircuitLowerBounds.Circuit),
+    let perm := fun i : Nat => if i = n then n+1 else if i = n+1 then n else i
+    let D : PEqualNP.CircuitLowerBounds.Circuit :=
+      ⟨C.gates.map (fun g => {g with inputs := g.inputs.map perm}), perm C.output⟩
+    D.size = C.size ∧
+    (PEqualNP.MetaComplexity.Monotone2 D ↔ PEqualNP.MetaComplexity.Monotone2 C) ∧
+    ∀ (base : List Bool), base.length = n → ∀ (a b : Bool) (tail : List Bool),
+      D.eval (base ++ [b,a] ++ tail) = C.eval (base ++ [a,b] ++ tail)
