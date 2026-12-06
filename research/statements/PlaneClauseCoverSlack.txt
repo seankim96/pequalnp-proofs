@@ -1,0 +1,7 @@
+∀ {R C : Type} (rows : Finset R) (clauses : Finset C)
+    (rejects : C → R → Bool) (price : R → ℕ) (cost : C → ℕ) (scale : ℕ),
+    let charge := fun c => ∑ r ∈ rows, if rejects c r then price r else 0
+    (∀ r ∈ rows, ∃ c ∈ clauses, rejects c r = true) →
+    (∀ c ∈ clauses, charge c ≤ scale * cost c) →
+    (∑ r ∈ rows, price r) + (∑ c ∈ clauses, (scale * cost c - charge c)) ≤
+      scale * ∑ c ∈ clauses, cost c
