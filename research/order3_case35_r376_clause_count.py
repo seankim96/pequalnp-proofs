@@ -5,14 +5,7 @@ import json
 from order3_case35_first10_certify import audit_root, children, parent_pool, transpose
 
 
-def replay():
-    audit_root(376, 14)
-    bank = tuple(parent_pool())
-    base = bank
-    bank += (bank[36] | bank[37],)
-    bank += (bank[2] | bank[16],)
-    assert children(bank)[2572] == bank[13] | bank[42]
-    bank += (bank[13] | bank[42],)
+def separating_certificates(bank):
     positives = [transpose(bank, row) for row in range(52)]
     negatives = [transpose(bank, row + 52) for row in range(468)]
 
@@ -28,7 +21,6 @@ def replay():
                 key=lambda j: (graph[j] & remaining).bit_count())
         selected.append(i)
         remaining &= graph[i]
-    assert len(selected) == 221
     words = [negatives[i] for i in selected]
     assert all(any(p & (x | y) == p for p in positives)
                for i, x in enumerate(words) for y in words[i+1:])
@@ -53,6 +45,21 @@ def replay():
     clauses = [u ^ ((1 << len(bank)) - 1) for u in unions]
     assert all(all(c & p for c in clauses) for p in positives)
     assert all(any(c & n == 0 for c in clauses) for n in negatives)
+    return selected, clauses
+
+
+def replay():
+    audit_root(376, 14)
+    bank = tuple(parent_pool())
+    base = bank
+    bank += (bank[36] | bank[37],)
+    bank += (bank[2] | bank[16],)
+    assert children(bank)[2572] == bank[13] | bank[42]
+    bank += (bank[13] | bank[42],)
+    selected, clauses = separating_certificates(bank)
+    assert len(selected) == len(clauses) == 221
+    positives = [transpose(bank, i) for i in range(52)]
+    negatives = [transpose(bank, i + 52) for i in range(468)]
     # Inline the three OR wires and check every translated clause on every row.
     original = [transpose(base, i) for i in range(520)]
     granted = positives + negatives

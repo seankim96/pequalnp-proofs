@@ -1,0 +1,8 @@
+∀ {ι : Type} (positives : List (ι → Prop)) (x y : ι → Prop) (a b : ι),
+    let covered := fun {α : Type} (p u v : α → Prop) => ∀ i, p i → u i ∨ v i
+    let extend := fun (r : ι → Prop) (i : Option ι) =>
+      i.elim (r a ∧ r b) r
+    (∃ p ∈ positives, covered p x y) →
+    ((¬ ∃ p ∈ positives, covered (extend p) (extend x) (extend y)) ↔
+      (((x a ∧ ¬ x b) ∧ (¬ y a ∧ y b)) ∨ ((¬ x a ∧ x b) ∧ (y a ∧ ¬ y b))) ∧
+      ∀ p ∈ positives, covered p x y → p a ∧ p b)
