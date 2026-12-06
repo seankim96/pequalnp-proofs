@@ -26,7 +26,7 @@ def audit_root(second_rank, first_rank=10):
     for is_and,a,b in (*PREFIX13,*POINT7):
         bank += (bank[a] & bank[b] if is_and else bank[a] | bank[b],)
     assert bank == tuple(parent_pool())
-    second_inputs = {32:(42,43), 61:(12,42), 82:(12,0), 162:(0,2), 169:(8,43), 171:(8,42), 174:(8,12), 176:(0,8), 180:(2,8), 209:(11,42), 214:(0,11), 220:(8,11), 367:(16,42), 372:(0,16), 376:(2,16), 377:(8,16), 459:(22,43), 461:(22,42)}[second_rank]
+    second_inputs = {32:(42,43), 61:(12,42), 82:(12,0), 162:(0,2), 169:(8,43), 171:(8,42), 174:(8,12), 176:(0,8), 180:(2,8), 209:(11,42), 214:(0,11), 220:(8,11), 367:(16,42), 372:(0,16), 376:(2,16), 377:(8,16), 459:(22,43), 461:(22,42), 464:(12,22)}[second_rank]
     first_word = {10:bank[36] | (bank[19] & bank[32]), 12:bank[30] | bank[37], 13:bank[31] | bank[37], 14:bank[36] | bank[37]}[first_rank]
     for rank, expected in [(first_rank, first_word),
                            (second_rank,(bank + (first_word,))[second_inputs[0]] | (bank + (first_word,))[second_inputs[1]])]:

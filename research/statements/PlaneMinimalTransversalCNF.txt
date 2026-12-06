@@ -1,0 +1,5 @@
+∀ {ι : Type} (terms clauses : List (Finset ι)),
+    let hits := fun (z : Finset ι) => ∀ e ∈ terms, ∃ i ∈ e, i ∈ z
+    (∀ z, hits z ↔ ∃ c ∈ clauses, c ⊆ z) ↔
+      (∀ c ∈ clauses, hits c) ∧
+      (∀ z, hits z → (∀ u : Finset ι, u ⊂ z → ¬ hits u) → z ∈ clauses)
