@@ -1,0 +1,4 @@
+∀ {ι : Type} (a b : ι) (cs : List (Bool × List ι)),
+    ∃ base : List (List ι), base.length = cs.length + cs.countP Prod.fst ∧
+      ∀ row : ι → Bool, base.all (fun c => c.any row) =
+        cs.all (fun c => c.2.any row || (c.1 && (row a && row b)))
